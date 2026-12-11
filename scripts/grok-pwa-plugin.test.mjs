@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import {
   appNameFromHost,
-  createHeadInjector,
+  createHeadInjector as createHeadInjectorImpl,
   grokXCreatorHeadTags,
-  injectGrokPwaHead,
+  injectGrokPwaHead as injectGrokPwaHeadImpl,
   isDocumentPath,
   isInstallQuery,
   publicAppHost,
@@ -20,6 +20,24 @@ import {
 import { renderInstallPage } from "./grok-pwa-plugin.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+// Keep ordinary PWA tests independent of the real project's branding and
+// public assets. Tests that pass cwd explicitly still exercise that workspace.
+const TEST_DEFAULT_CWD = mkdtempSync(join(tmpdir(), "grok-pwa-isolated-"));
+
+function injectGrokPwaHead(html, ctx = {}) {
+  return injectGrokPwaHeadImpl(html, {
+    ...ctx,
+    cwd: ctx.cwd ?? TEST_DEFAULT_CWD,
+  });
+}
+
+function createHeadInjector(ctx = {}) {
+  return createHeadInjectorImpl({
+    ...ctx,
+    cwd: ctx.cwd ?? TEST_DEFAULT_CWD,
+  });
+}
 
 test("injects before </head>", () => {
   const out = injectGrokPwaHead("<html><head><title>x</title></head><body></body></html>");

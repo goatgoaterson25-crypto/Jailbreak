@@ -302,7 +302,6 @@ export function Feed() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // go reads refs; listener stays for the life of the feed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -312,11 +311,12 @@ export function Feed() {
     };
   }, [clip?.id]);
 
+  const clipId = clip?.id;
   useEffect(() => {
-    if (!clip) return;
+    if (!clipId) return;
     completedRef.current = false;
     const started = performance.now();
-    const id = clip.id;
+    const id = clipId;
     useJail.getState().beginView(id);
     const video = vidRef.current;
     if (video) {
@@ -327,7 +327,7 @@ export function Feed() {
       const ms = performance.now() - started;
       useJail.getState().endView(id, ms, completedRef.current || ms >= 6200);
     };
-  }, [clip?.id]);
+  }, [clipId]);
 
   useEffect(() => {
     return () => {

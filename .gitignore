@@ -10,3 +10,7 @@ dist/
 .grok/
 AGENTS.md
 AGENTS.project.md
+.vercel
+.env*
+
+!.env*.example

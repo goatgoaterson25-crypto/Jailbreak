@@ -86,6 +86,8 @@ export function electPatch(clips: Rankable[], meId: string, isQueen: boolean, qu
 }
 
 export function clampName(name: string): string {
+  // Intentionally strip ASCII control characters from display names.
+  // eslint-disable-next-line no-control-regex
   const clean = name.replace(/[\u0000-\u001F]/g, "");
   return Array.from(clean).slice(0, 24).join("");
 }

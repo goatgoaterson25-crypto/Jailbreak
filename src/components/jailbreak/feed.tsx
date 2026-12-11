@@ -1,0 +1,518 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
+import { fmt } from "@/lib/algo";
+import { useJail } from "@/lib/store";
+import { AuraOrb, Overlays, ProfileSheet } from "@/components/jailbreak/profile";
+
+type HeartBit = {
+  id: number;
+  x: number;
+  y: number;
+  rot: number;
+  scale: number;
+  dx: number;
+  emoji: string;
+};
+
+type MoneyBit = { id: number; x: number; size: number };
+
+let bitSeq = 1;
+
+function buzz(ms = 10) {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    /* no haptics */
+  }
+}
+
+export function Feed() {
+  const clips = useJail((s) => s.clips);
+  const urls = useJail((s) => s.urls);
+  const name = useJail((s) => s.name);
+  const meId = useJail((s) => s.meId);
+  const follows = useJail((s) => s.follows);
+  const queenCount = useJail((s) => s.queenCount);
+  const isQueen = useJail((s) => s.isQueen);
+  const totalHearts = useJail((s) => s.totalHearts);
+  const treats = useJail((s) => s.treats);
+  const butterflies = useJail((s) => s.butterflies);
+  const sparkles = useJail((s) => s.sparkles);
+  const filterOn = useJail((s) => s.filterOn);
+  const heartsSent = useJail((s) => s.heartsSent);
+
+  const now = Date.now();
+  const playable = clips.filter((c) => !c.buried && c.expiresAt > now && urls[c.id]);
+  const archive = clips.filter((c) => c.expiresAt > now);
+  const membership = playable.map((c) => c.id).join("|");
+  const rankedIds = useMemo(() => {
+    return [...playable].sort((a, b) => b.score - a.score || b.createdAt - a.createdAt).map((c) => c.id);
+    // Reshuffle only when the set of loops changes, not on every heart.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [membership]);
+  const visible = rankedIds
+    .map((id) => playable.find((c) => c.id === id))
+    .filter((c): c is (typeof playable)[number] => Boolean(c));
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const found = visible.findIndex((c) => c.id === activeId);
+  const index = found >= 0 ? found : 0;
+  const [profile, setProfile] = useState(false);
+  const [ui, setUi] = useState(true);
+  const [glitchId, setGlitchId] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [blocked, setBlocked] = useState(false);
+  const [hearts, setHearts] = useState<HeartBit[]>([]);
+  const [money, setMoney] = useState<MoneyBit[]>([]);
+
+  const clip = visible[index];
+  const followed = clip ? follows.includes(clip.creatorId) : false;
+  const displayName = clip ? (clip.creatorId === meId ? name : clip.creatorName) : name;
+
+  const stageRef = useRef<HTMLElement | null>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const vidRef = useRef<HTMLVideoElement | null>(null);
+  const visibleRef = useRef(visible);
+  const cursorRef = useRef(index);
+  const clipIdRef = useRef<string | null>(clip?.id ?? null);
+  const creatorRef = useRef(clip?.creatorId ?? "");
+  const profileRef = useRef(profile);
+  const completedRef = useRef(false);
+  const pointers = useRef(new Set<number>());
+  const pointRef = useRef({ x: 0, y: 0 });
+  const gesture = useRef({ x: 0, y: 0, t: 0, held: false, moved: false, axis: null as null | "x" | "y" });
+  const wheelAt = useRef(0);
+  const hideTimer = useRef<number | null>(null);
+  const holdDelay = useRef<number | null>(null);
+  const holdTimer = useRef<number | null>(null);
+  const moneyTimer = useRef<number | null>(null);
+
+  visibleRef.current = visible;
+  cursorRef.current = index;
+  clipIdRef.current = clip?.id ?? null;
+  creatorRef.current = clip?.creatorId ?? "";
+  profileRef.current = profile;
+
+  function armFade() {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => setUi(false), 1500);
+  }
+
+  function spawnHeart(x: number, y: number, red: boolean) {
+    const bit: HeartBit = {
+      id: bitSeq++,
+      x,
+      y,
+      rot: -20 + Math.random() * 40,
+      scale: 0.8 + Math.random() * 0.6,
+      dx: (Math.random() - 0.5) * 70,
+      emoji: red ? "❤️" : "💗",
+    };
+    setHearts((list) => [...list, bit].slice(-36));
+    window.setTimeout(() => {
+      setHearts((list) => list.filter((item) => item.id !== bit.id));
+    }, 1300);
+  }
+
+  function burstMoney(count: number) {
+    const born: MoneyBit[] = Array.from({ length: count }, () => ({
+      id: bitSeq++,
+      x: Math.random() * 92,
+      size: 22 + Math.random() * 16,
+    }));
+    setMoney((list) => [...list, ...born].slice(-40));
+    window.setTimeout(() => {
+      const ids = new Set(born.map((item) => item.id));
+      setMoney((list) => list.filter((item) => !ids.has(item.id)));
+    }, 2100);
+  }
+
+  function stopHold() {
+    if (holdDelay.current) window.clearTimeout(holdDelay.current);
+    if (holdTimer.current) window.clearInterval(holdTimer.current);
+    holdDelay.current = null;
+    holdTimer.current = null;
+  }
+
+  function stopMoney() {
+    if (moneyTimer.current) window.clearInterval(moneyTimer.current);
+    moneyTimer.current = null;
+  }
+
+  function pump() {
+    const id = clipIdRef.current;
+    if (!id) return;
+    gesture.current.held = true;
+    useJail.getState().spam(id, 1);
+    const red = useJail.getState().follows.includes(creatorRef.current);
+    spawnHeart(pointRef.current.x, pointRef.current.y, red);
+    if (useJail.getState().moneyGun && pointers.current.size >= 2) burstMoney(2);
+    buzz(10);
+  }
+
+  function startHold() {
+    stopHold();
+    holdDelay.current = window.setTimeout(() => {
+      pump();
+      holdTimer.current = window.setInterval(pump, 200);
+    }, 200);
+  }
+
+  function startMoney() {
+    if (moneyTimer.current) return;
+    burstMoney(10);
+    const id = clipIdRef.current;
+    if (id) useJail.getState().spam(id, 1);
+    spawnHeart(pointRef.current.x, pointRef.current.y, true);
+    moneyTimer.current = window.setInterval(() => {
+      burstMoney(4);
+      const id = clipIdRef.current;
+      if (!id) return;
+      useJail.getState().spam(id, 1);
+      spawnHeart(pointRef.current.x, pointRef.current.y, true);
+      buzz(10);
+    }, 200);
+  }
+
+  function go(dir: 1 | -1) {
+    const list = visibleRef.current;
+    const next = cursorRef.current + dir;
+    if (next < 0 || next >= list.length) {
+      if (list.length < 2) useJail.getState().pushToast("one loop tonight — post another to swipe");
+      return;
+    }
+    const id = list[next]?.id;
+    if (!id) return;
+    setActiveId(id);
+    setGlitchId(id);
+    window.setTimeout(() => setGlitchId((current) => (current === id ? null : current)), 340);
+    buzz(16);
+  }
+
+  function toLocal(clientX: number, clientY: number) {
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (!rect) return { x: clientX, y: clientY };
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  }
+
+  function down(e: ReactPointerEvent<HTMLElement>) {
+    if (profileRef.current) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("[data-chrome-hit], input, button, a, label")) return;
+    pointers.current.add(e.pointerId);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setUi(true);
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    pointRef.current = toLocal(e.clientX, e.clientY);
+    if (pointers.current.size === 1) {
+      gesture.current = { x: e.clientX, y: e.clientY, t: Date.now(), held: false, moved: false, axis: null };
+      startHold();
+    }
+    if (pointers.current.size >= 2 && useJail.getState().moneyGun) {
+      gesture.current.moved = true;
+      gesture.current.held = true;
+      stopHold();
+      startMoney();
+    }
+    const video = vidRef.current;
+    if (video) {
+      video.muted = true;
+      void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+    }
+  }
+
+  function move(e: ReactPointerEvent<HTMLElement>) {
+    if (!pointers.current.has(e.pointerId) || profileRef.current) return;
+    pointRef.current = toLocal(e.clientX, e.clientY);
+    const dx = e.clientX - gesture.current.x;
+    const dy = e.clientY - gesture.current.y;
+    if (!gesture.current.axis && (Math.abs(dx) > 14 || Math.abs(dy) > 14)) {
+      gesture.current.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      gesture.current.moved = true;
+      stopHold();
+    }
+    const el = frameRef.current;
+    if (!el || !gesture.current.axis) return;
+    if (gesture.current.axis === "y") {
+      const pull = 1 + Math.min(Math.abs(dy) / 700, 0.18);
+      el.style.transform = `translate3d(0, ${dy}px, 0) scale(${pull})`;
+      if (Math.abs(dy) > 48) el.style.filter = "blur(6px)";
+    } else if (dx < 0) {
+      el.style.transform = `translate3d(${dx * 0.28}px, 0, 0)`;
+    }
+  }
+
+  function up(e: ReactPointerEvent<HTMLElement>) {
+    const tracked = pointers.current.has(e.pointerId);
+    pointers.current.delete(e.pointerId);
+    if (!tracked) return;
+    if (pointers.current.size < 2) stopMoney();
+    if (pointers.current.size > 0) return;
+    const held = gesture.current.held;
+    const moved = gesture.current.moved;
+    const axis = gesture.current.axis;
+    const dx = e.clientX - gesture.current.x;
+    const dy = e.clientY - gesture.current.y;
+    const dt = Date.now() - gesture.current.t;
+    stopHold();
+    const el = frameRef.current;
+    if (el) {
+      el.style.transform = "";
+      el.style.filter = "";
+    }
+    if (axis === "y" && dy < -68) go(1);
+    else if (axis === "y" && dy > 68) go(-1);
+    else if (axis === "x" && dx < -80) setProfile(true);
+    else if (!held && !moved && dt < 480 && clipIdRef.current) {
+      useJail.getState().spam(clipIdRef.current, 1);
+      const red = useJail.getState().follows.includes(creatorRef.current);
+      spawnHeart(pointRef.current.x, pointRef.current.y, red);
+      buzz(10);
+    }
+    armFade();
+  }
+
+  function onWheel(e: ReactWheelEvent<HTMLElement>) {
+    if (profileRef.current) return;
+    const nowTick = Date.now();
+    if (nowTick - wheelAt.current < 420) return;
+    if (e.deltaY > 28) {
+      wheelAt.current = nowTick;
+      go(1);
+    } else if (e.deltaY < -28) {
+      wheelAt.current = nowTick;
+      go(-1);
+    }
+  }
+
+  useEffect(() => {
+    const list = visibleRef.current;
+    if (activeId && !list.some((c) => c.id === activeId) && list[0]) setActiveId(list[0].id);
+  }, [activeId, membership]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (profileRef.current) {
+        if (e.key === "Escape" || e.key === "ArrowRight") setProfile(false);
+        return;
+      }
+      if (e.key === "ArrowDown") go(1);
+      if (e.key === "ArrowUp") go(-1);
+      if (e.key === "ArrowLeft") setProfile(true);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // go reads refs; listener stays for the life of the feed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    armFade();
+    return () => {
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    };
+  }, [clip?.id]);
+
+  useEffect(() => {
+    if (!clip) return;
+    completedRef.current = false;
+    const started = performance.now();
+    const id = clip.id;
+    useJail.getState().beginView(id);
+    const video = vidRef.current;
+    if (video) {
+      video.muted = true;
+      void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+    }
+    return () => {
+      const ms = performance.now() - started;
+      useJail.getState().endView(id, ms, completedRef.current || ms >= 6200);
+    };
+  }, [clip?.id]);
+
+  useEffect(() => {
+    return () => {
+      stopHold();
+      stopMoney();
+    };
+  }, []);
+
+  if (!clip) {
+    const waking = clips.some((c) => !c.buried && c.expiresAt > Date.now() && !urls[c.id]);
+    return (
+      <div className="empty-feed">
+        <p className="wordmark">Jailbreak</p>
+        <h2>{waking ? "waking the floor" : "nothing left tonight"}</h2>
+        <p className="dek">{waking ? "Pulling tonight's loops back onto the glass." : "Quick skips bury a loop. Post another."}</p>
+        {waking ? null : (
+          <button className="go" type="button" onClick={() => useJail.getState().setMode("upload")}>
+            Upload videos from phone
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const ahead = visible.slice(index + 1, index + 3);
+
+  return (
+    <section
+      className="feed"
+      ref={stageRef}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onWheel={onWheel}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <div
+        key={clip.id}
+        ref={frameRef}
+        className={
+          glitchId === clip.id
+            ? filterOn
+              ? "frame glitch filtered"
+              : "frame glitch"
+            : filterOn
+              ? "frame filtered"
+              : "frame"
+        }
+      >
+        <video
+          ref={vidRef}
+          className="cover-video"
+          src={urls[clip.id]}
+          muted
+          playsInline
+          autoPlay
+          loop
+          preload="auto"
+          disablePictureInPicture
+          onTimeUpdate={(e) => {
+            const node = e.currentTarget;
+            const duration = Number.isFinite(node.duration) ? node.duration : 7;
+            const cap = Math.min(7, duration || 7);
+            if (duration > 7.05 && node.currentTime >= 7) {
+              node.currentTime = 0;
+              completedRef.current = true;
+            } else if (cap > 0.4 && node.currentTime >= cap - 0.12) {
+              completedRef.current = true;
+            }
+            setProgress(cap > 0 ? Math.min(node.currentTime / cap, 1) : 0);
+          }}
+        />
+        <div className="vignette" aria-hidden />
+      </div>
+
+      {ahead.map((item) => (
+        <video
+          key={`pre-${item.id}`}
+          className="preloader"
+          src={urls[item.id]}
+          muted
+          playsInline
+          preload="auto"
+        />
+      ))}
+
+      <div className={glitchId === clip.id ? "chroma on" : "chroma"} aria-hidden />
+      <Overlays butterflies={butterflies} sparkles={sparkles} />
+
+      {blocked ? (
+        <div className="play-hint">
+          <span>Tap to play</span>
+        </div>
+      ) : null}
+
+      <div className={ui || profile ? "chrome" : "chrome dim"}>
+        <div className="chrome-top">
+          <div className="pill treats" aria-label={`${treats} of 3 treats`}>
+            <span aria-hidden>🐱</span>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={i < treats ? "fish on" : "fish"} aria-hidden>
+                🐟
+              </span>
+            ))}
+          </div>
+          <div className="pill top-stats" data-hearts={clip.hearts} data-total={totalHearts}>
+            <span>👑 queen x{queenCount}</span>
+            <span className="sep" aria-hidden />
+            <span className={followed ? "followed" : undefined}>
+              {followed ? "❤️" : "💗"} <b key={clip.hearts} className="bump">{fmt(clip.hearts)}</b>
+            </span>
+            <span className="sep" aria-hidden />
+            <span>
+              💖 <b key={totalHearts} className="bump">{fmt(totalHearts)}</b>
+            </span>
+          </div>
+        </div>
+
+        <div className="rail" aria-hidden>
+          {visible.map((item, i) => (
+            <i key={item.id} className={i === index ? "on" : undefined}>
+              {i === index ? <b style={{ height: `${Math.max(progress, (heartsSent[item.creatorId] ?? 0) / 10) * 100}%` }} /> : null}
+            </i>
+          ))}
+        </div>
+
+        <div className="caption">
+          <h2>{displayName || "anya"}</h2>
+          <p>{isQueen ? `queen of ${clip.channel.toLowerCase()} • online now` : `dancing in ${clip.channel}`}</p>
+        </div>
+        <p className="swipe-hint">swipe up · tap to spam · swipe left for you</p>
+        <div className="watermark">JAILBREAK • shameless fun</div>
+        <div className="orb-dock">
+          <AuraOrb
+            size="sm"
+            queen={isQueen}
+            meter={followed ? 1 : Math.min((heartsSent[clip.creatorId] ?? 0) / 10, 1)}
+            hot={followed}
+            label="Open profile"
+            onPress={() => setProfile(true)}
+          />
+          <small>{followed ? "♥ FOLLOWING" : "PROFILE"}</small>
+        </div>
+      </div>
+
+      <div className={followed ? "progress hot" : "progress"} aria-hidden>
+        <span style={{ width: `${progress * 100}%` }} />
+      </div>
+
+      {hearts.map((bit) => (
+        <span
+          key={bit.id}
+          className="heart-bit"
+          style={
+            {
+              left: bit.x,
+              top: bit.y,
+              transform: `translate(-50%, -50%) scale(${bit.scale}) rotate(${bit.rot}deg)`,
+              "--dx": `${bit.dx}px`,
+            } as CSSProperties
+          }
+        >
+          {bit.emoji}
+        </span>
+      ))}
+      {money.map((bit) => (
+        <span key={bit.id} className="money-bit" style={{ left: `${bit.x}%`, fontSize: bit.size }}>
+          💸
+        </span>
+      ))}
+
+      <ProfileSheet
+        open={profile}
+        clips={archive}
+        onClose={() => {
+          setProfile(false);
+          armFade();
+        }}
+        onAdd={() => useJail.getState().setMode("upload")}
+        onJump={(id) => {
+          if (visible.some((item) => item.id === id)) setActiveId(id);
+          setProfile(false);
+        }}
+      />
+    </section>
+  );
+}

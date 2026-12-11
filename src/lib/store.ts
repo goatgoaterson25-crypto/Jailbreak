@@ -1,0 +1,514 @@
+import { create } from "zustand";
+import { channelNow, clampName, electPatch, rescore, todayKey, type Aura, type Background } from "@/lib/algo";
+import { deleteBlob, getBlob, putBlob } from "@/lib/idb";
+
+export type { Aura, Background };
+
+export type ClipMeta = {
+  id: string;
+  creatorId: string;
+  creatorName: string;
+  channel: string;
+  createdAt: number;
+  expiresAt: number;
+  hearts: number;
+  views: number;
+  watchMs: number;
+  completions: number;
+  quickSkips: number;
+  score: number;
+  buried: boolean;
+};
+
+export type Toast = { id: number; text: string };
+
+type Mode = "upload" | "feed";
+
+export type JailState = {
+  ready: boolean;
+  mode: Mode;
+  meId: string;
+  name: string;
+  aura: Aura;
+  background: Background;
+  butterflies: boolean;
+  sparkles: boolean;
+  filterUnlocked: boolean;
+  filterOn: boolean;
+  queenCount: number;
+  isQueen: boolean;
+  queenClipId: string | null;
+  totalHearts: number;
+  crowd: number;
+  treats: number;
+  heartsSinceTreat: number;
+  moneyGun: boolean;
+  postedDay: string | null;
+  follows: string[];
+  heartsSent: Record<string, number>;
+  clips: ClipMeta[];
+  urls: Record<string, string>;
+  avatar: string | null;
+  toasts: Toast[];
+  hydrated: boolean;
+  boot: () => Promise<void>;
+  setMode: (mode: Mode) => void;
+  addFiles: (files: File[]) => Promise<void>;
+  setName: (name: string) => void;
+  addEmoji: (emoji: string) => void;
+  setAura: (aura: Aura) => void;
+  setBackground: (background: Background) => void;
+  toggleButterflies: () => void;
+  toggleSparkles: () => void;
+  toggleFilter: () => void;
+  setAvatar: (dataUrl: string) => void;
+  spam: (clipId: string, n?: number) => void;
+  beginView: (clipId: string) => void;
+  endView: (clipId: string, watchMs: number, completed: boolean) => void;
+  pushToast: (text: string) => void;
+  dismissToast: (id: number) => void;
+};
+
+const STORAGE_KEY = "jailbreak-v1";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_BYTES = 150 * 1024 * 1024;
+
+let toastSeq = 1;
+
+function nid(): number {
+  toastSeq += 1;
+  return toastSeq;
+}
+
+function toast(list: Toast[], text: string): Toast[] {
+  return [...list, { id: nid(), text }].slice(-4);
+}
+
+type Saved = {
+  meId?: string;
+  name?: string;
+  aura?: Aura;
+  background?: Background;
+  butterflies?: boolean;
+  sparkles?: boolean;
+  filterUnlocked?: boolean;
+  filterOn?: boolean;
+  queenCount?: number;
+  isQueen?: boolean;
+  totalHearts?: number;
+  crowd?: number;
+  treats?: number;
+  heartsSinceTreat?: number;
+  moneyGun?: boolean;
+  postedDay?: string | null;
+  follows?: string[];
+  heartsSent?: Record<string, number>;
+  clips?: ClipMeta[];
+  avatar?: string | null;
+  mode?: Mode;
+};
+
+function loadSaved(): Saved | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Saved;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function persist(s: JailState) {
+  if (typeof localStorage === "undefined" || !s.ready) return;
+  const data: Saved = {
+    meId: s.meId,
+    name: s.name,
+    aura: s.aura,
+    background: s.background,
+    butterflies: s.butterflies,
+    sparkles: s.sparkles,
+    filterUnlocked: s.filterUnlocked,
+    filterOn: s.filterOn,
+    queenCount: s.queenCount,
+    isQueen: s.isQueen,
+    totalHearts: s.totalHearts,
+    crowd: s.crowd,
+    treats: s.treats,
+    heartsSinceTreat: s.heartsSinceTreat,
+    moneyGun: s.moneyGun,
+    postedDay: s.postedDay,
+    follows: s.follows,
+    heartsSent: s.heartsSent,
+    clips: s.clips,
+    avatar: s.avatar,
+    mode: s.mode,
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    /* quota — tonight still works in memory */
+  }
+}
+
+function isVideo(file: File): boolean {
+  if (file.type.startsWith("video/")) return true;
+  return /\.(mp4|mov|webm|m4v|mkv|avi)$/i.test(file.name);
+}
+
+function asClip(value: unknown): ClipMeta | null {
+  if (!value || typeof value !== "object") return null;
+  const c = value as Partial<ClipMeta>;
+  if (typeof c.id !== "string" || typeof c.createdAt !== "number" || typeof c.expiresAt !== "number") {
+    return null;
+  }
+  return {
+    id: c.id,
+    creatorId: typeof c.creatorId === "string" ? c.creatorId : "me",
+    creatorName: typeof c.creatorName === "string" ? c.creatorName : "anya 🦋✨",
+    channel: typeof c.channel === "string" ? c.channel : "TONIGHT",
+    createdAt: c.createdAt,
+    expiresAt: c.expiresAt,
+    hearts: Number(c.hearts) || 0,
+    views: Number(c.views) || 0,
+    watchMs: Number(c.watchMs) || 0,
+    completions: Number(c.completions) || 0,
+    quickSkips: Number(c.quickSkips) || 0,
+    score: Number(c.score) || 0,
+    buried: Boolean(c.buried),
+  };
+}
+
+function withUnlock(
+  treats: number,
+  moneyGun: boolean,
+  filterUnlocked: boolean,
+  filterOn: boolean,
+  toasts: Toast[],
+): { moneyGun: boolean; filterUnlocked: boolean; filterOn: boolean; toasts: Toast[] } {
+  if (treats >= 3 && !moneyGun) {
+    return {
+      moneyGun: true,
+      filterUnlocked: true,
+      filterOn: true,
+      toasts: toast(
+        toast(toasts, "do good get treat — new filter unlocked"),
+        "ugh i wanna be queen — UNLOCKED: money gun rain! Hold 2 fingers",
+      ),
+    };
+  }
+  return { moneyGun, filterUnlocked, filterOn, toasts };
+}
+
+function creatorLabel(s: JailState, clip: ClipMeta): string {
+  return clip.creatorId === s.meId ? s.name : clip.creatorName;
+}
+
+async function hydrateClips(
+  ids: string[],
+  set: (partial: Partial<JailState> | ((s: JailState) => Partial<JailState>)) => void,
+  get: () => JailState,
+) {
+  for (const id of ids) {
+    try {
+      const blob = await getBlob(id);
+      if (!blob) {
+        set((s) => ({ clips: s.clips.filter((c) => c.id !== id) }));
+        continue;
+      }
+      const url = URL.createObjectURL(blob);
+      if (!get().clips.some((c) => c.id === id)) {
+        URL.revokeObjectURL(url);
+        continue;
+      }
+      set((s) => ({ urls: { ...s.urls, [id]: url } }));
+    } catch {
+      set((s) => ({ clips: s.clips.filter((c) => c.id !== id) }));
+    }
+  }
+}
+
+const seed: Omit<
+  JailState,
+  | "boot"
+  | "setMode"
+  | "addFiles"
+  | "setName"
+  | "addEmoji"
+  | "setAura"
+  | "setBackground"
+  | "toggleButterflies"
+  | "toggleSparkles"
+  | "toggleFilter"
+  | "setAvatar"
+  | "spam"
+  | "beginView"
+  | "endView"
+  | "pushToast"
+  | "dismissToast"
+> = {
+  ready: false,
+  mode: "upload",
+  meId: "local",
+  name: "anya 🦋✨",
+  aura: "pink",
+  background: "galaxy",
+  butterflies: false,
+  sparkles: false,
+  filterUnlocked: false,
+  filterOn: false,
+  queenCount: 0,
+  isQueen: false,
+  queenClipId: null,
+  totalHearts: 0,
+  crowd: 0,
+  treats: 0,
+  heartsSinceTreat: 0,
+  moneyGun: false,
+  postedDay: null,
+  follows: [],
+  heartsSent: {},
+  clips: [],
+  urls: {},
+  avatar: null,
+  toasts: [],
+  hydrated: false,
+};
+
+export const useJail = create<JailState>((set, get) => ({
+  ...seed,
+  ready: true,
+
+  boot: () => {
+    if (get().hydrated) return Promise.resolve();
+    const saved = loadSaved();
+    const meId = saved?.meId || (typeof crypto !== "undefined" ? crypto.randomUUID() : "local");
+    const now = Date.now();
+    const parsed = (saved?.clips ?? []).map(asClip).filter((c): c is ClipMeta => !!c);
+    const expired = parsed.filter((c) => c.expiresAt <= now);
+    const fresh = parsed.filter((c) => c.expiresAt > now);
+    for (const clip of expired) void deleteBlob(clip.id).catch(() => undefined);
+
+    set((current) => {
+      const extra = current.clips.filter((c) => !fresh.some((f) => f.id === c.id));
+      const clips = [...extra, ...fresh];
+      const queen = electPatch(clips, meId, Boolean(saved?.isQueen), Number(saved?.queenCount) || 0);
+      const mode: Mode =
+        clips.length === 0
+          ? "upload"
+          : extra.length
+            ? current.mode
+            : saved?.mode === "upload"
+              ? "upload"
+              : "feed";
+      return {
+        hydrated: true,
+        ready: true,
+        meId,
+        name: clampName(saved?.name || current.name) || "anya 🦋✨",
+        aura: saved?.aura === "gold" || saved?.aura === "blue" || saved?.aura === "pink" ? saved.aura : current.aura,
+        background:
+          saved?.background === "clouds" || saved?.background === "neon" || saved?.background === "galaxy"
+            ? saved.background
+            : current.background,
+        butterflies: saved ? Boolean(saved.butterflies) : current.butterflies,
+        sparkles: saved ? Boolean(saved.sparkles) : current.sparkles,
+        filterUnlocked: saved ? Boolean(saved.filterUnlocked) : current.filterUnlocked,
+        filterOn: saved ? Boolean(saved.filterOn) : current.filterOn,
+        queenCount: queen.queenCount,
+        isQueen: queen.isQueen,
+        queenClipId: queen.queenClipId,
+        totalHearts: Number(saved?.totalHearts) || current.totalHearts,
+        crowd: Number(saved?.crowd) || current.crowd,
+        treats: Math.min(3, Number(saved?.treats) || current.treats),
+        heartsSinceTreat: Number(saved?.heartsSinceTreat) || current.heartsSinceTreat,
+        moneyGun: saved ? Boolean(saved.moneyGun) : current.moneyGun,
+        postedDay: saved?.postedDay ?? current.postedDay,
+        follows: Array.isArray(saved?.follows) ? saved.follows.filter((id) => typeof id === "string") : current.follows,
+        heartsSent: saved?.heartsSent && typeof saved.heartsSent === "object" ? saved.heartsSent : current.heartsSent,
+        clips,
+        urls: current.urls,
+        avatar: typeof saved?.avatar === "string" ? saved.avatar : current.avatar,
+        toasts: current.toasts,
+        mode,
+      };
+    });
+
+    const ids = fresh.map((c) => c.id);
+    if (ids.length) void hydrateClips(ids, set, get);
+    return Promise.resolve();
+  },
+
+  setMode: (mode) => set({ mode }),
+
+  addFiles: async (files) => {
+    const videos = files.filter(isVideo);
+    if (!videos.length) {
+      get().pushToast("pick a video from your camera roll");
+      return;
+    }
+    const ok = videos.filter((file) => file.size <= MAX_BYTES);
+    if (ok.length !== videos.length) get().pushToast("skipped one over 150MB — only 7 seconds play anyway");
+    if (!ok.length) return;
+
+    const s0 = get();
+    const channel = channelNow();
+    const made: ClipMeta[] = [];
+    const urls = { ...s0.urls };
+    for (const file of ok) {
+      const id = crypto.randomUUID();
+      const now = Date.now();
+      const clip: ClipMeta = {
+        id,
+        creatorId: s0.meId,
+        creatorName: s0.name,
+        channel,
+        createdAt: now,
+        expiresAt: now + DAY_MS,
+        hearts: 0,
+        views: 0,
+        watchMs: 0,
+        completions: 0,
+        quickSkips: 0,
+        score: 0.2,
+        buried: false,
+      };
+      try {
+        await putBlob(id, file);
+      } catch {
+        get().pushToast("kept in this tab only — storage blinked");
+      }
+      const prev = urls[id];
+      if (prev) URL.revokeObjectURL(prev);
+      urls[id] = URL.createObjectURL(file);
+      made.push(clip);
+    }
+
+    set((s) => {
+      let toasts = s.toasts;
+      let treats = s.treats;
+      let postedDay = s.postedDay;
+      const day = todayKey();
+      if (postedDay !== day && treats < 3) {
+        treats += 1;
+        postedDay = day;
+        toasts = toast(toasts, "posted treat +1 🐾");
+      } else if (postedDay !== day) {
+        postedDay = day;
+      }
+      const unlocked = withUnlock(treats, s.moneyGun, s.filterUnlocked, s.filterOn, toasts);
+      const clips = [...made, ...s.clips];
+      const queen = electPatch(clips, s.meId, s.isQueen, s.queenCount);
+      let nextToasts = unlocked.toasts;
+      if (queen.queenCount > s.queenCount) {
+        nextToasts = toast(nextToasts, `you're queen of ${channel.toLowerCase()}`);
+      }
+      return {
+        clips,
+        urls,
+        treats,
+        postedDay,
+        toasts: nextToasts,
+        moneyGun: unlocked.moneyGun,
+        filterUnlocked: unlocked.filterUnlocked,
+        filterOn: unlocked.filterOn,
+        ...queen,
+      };
+    });
+  },
+
+  setName: (name) => set({ name: clampName(name) }),
+
+  addEmoji: (emoji) =>
+    set((s) => {
+      if (s.name.includes(emoji)) return s;
+      return { name: clampName(`${s.name} ${emoji}`.trim()) };
+    }),
+
+  setAura: (aura) => set({ aura }),
+  setBackground: (background) => set({ background }),
+  toggleButterflies: () => set((s) => ({ butterflies: !s.butterflies })),
+  toggleSparkles: () => set((s) => ({ sparkles: !s.sparkles })),
+  toggleFilter: () =>
+    set((s) => {
+      if (!s.filterUnlocked) return s;
+      return { filterOn: !s.filterOn };
+    }),
+  setAvatar: (dataUrl) => set({ avatar: dataUrl }),
+
+  spam: (clipId, n = 1) =>
+    set((s) => {
+      const clip = s.clips.find((c) => c.id === clipId);
+      if (!clip || n <= 0) return s;
+      const heartsSent = { ...s.heartsSent, [clip.creatorId]: (s.heartsSent[clip.creatorId] ?? 0) + n };
+      const follows = new Set(s.follows);
+      let crowd = s.crowd;
+      let toasts = s.toasts;
+      if (heartsSent[clip.creatorId] >= 10 && !follows.has(clip.creatorId)) {
+        follows.add(clip.creatorId);
+        crowd += 1;
+        const label = creatorLabel(s, clip);
+        toasts = toast(toasts, label.includes("🦋") ? `Following ${label}` : `Following ${label} 🦋`);
+      }
+      let treats = s.treats;
+      let heartsSinceTreat = s.heartsSinceTreat + n;
+      while (heartsSinceTreat >= 50 && treats < 3) {
+        heartsSinceTreat -= 50;
+        treats += 1;
+        toasts = toast(toasts, "queen energy treat +1");
+      }
+      const unlocked = withUnlock(treats, s.moneyGun, s.filterUnlocked, s.filterOn, toasts);
+      const clips = s.clips.map((c) => (c.id === clipId ? rescore({ ...c, hearts: c.hearts + n }, false) : c));
+      const queen = electPatch(clips, s.meId, s.isQueen, s.queenCount);
+      let nextToasts = unlocked.toasts;
+      if (queen.queenCount > s.queenCount) {
+        nextToasts = toast(nextToasts, `you're queen of ${channelNow().toLowerCase()}`);
+      }
+      return {
+        clips,
+        totalHearts: s.totalHearts + n,
+        heartsSinceTreat,
+        treats,
+        crowd,
+        follows: [...follows],
+        heartsSent,
+        toasts: nextToasts,
+        moneyGun: unlocked.moneyGun,
+        filterUnlocked: unlocked.filterUnlocked,
+        filterOn: unlocked.filterOn,
+        ...queen,
+      };
+    }),
+
+  beginView: (clipId) =>
+    set((s) => ({
+      clips: s.clips.map((c) => (c.id === clipId ? { ...c, views: c.views + 1 } : c)),
+    })),
+
+  endView: (clipId, watchMs, completed) =>
+    set((s) => {
+      const clips = s.clips.map((c) => {
+        if (c.id !== clipId) return c;
+        const quick = watchMs >= 200 && watchMs < 1500 ? 1 : 0;
+        return rescore(
+          {
+            ...c,
+            watchMs: c.watchMs + Math.max(0, watchMs),
+            completions: c.completions + (completed ? 1 : 0),
+            quickSkips: c.quickSkips + quick,
+          },
+          true,
+        );
+      });
+      const queen = electPatch(clips, s.meId, s.isQueen, s.queenCount);
+      return { clips, ...queen };
+    }),
+
+  pushToast: (text) => set((s) => ({ toasts: toast(s.toasts, text) })),
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+}));
+
+useJail.subscribe((state) => {
+  persist(state);
+});

@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "JAILBREAK",
+      "hasCanvas": false,
+      "bodyTextLen": 17,
+      "bodyTextHash": "2e01f8432e12eb690cd106a581f63a081d9c4706ea7e2bc5f197c43dd0d4503f",
+      "bodyTextPrefix": "Jailbreak tonight",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "JAILBREAK",
+      "hasCanvas": false,
+      "bodyTextLen": 387,
+      "bodyTextHash": "6000afb3a4a0263465e0e09c0c858647936ab6e5830b659df35229810daf3283",
+      "bodyTextPrefix": "JAILBREAK THURSDAY Be queen for tonight. Shameless fun. Dies tom",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}

@@ -61,7 +61,7 @@ test("the auth schema ships outside the globbed directory", () => {
   const topLevel = readdirSync(migrationsDir);
   assert.deepEqual(
     pendingMigrations(topLevel, []).map(({ name }) => name),
-    ["0002_public_clips.sql"],
+    ["0002_public_clips.sql", "0003_guest_upload_limits.sql"],
   );
   assert.equal(topLevel.includes("0001_auth.sql"), false);
   assert.ok(readdirSync(join(migrationsDir, "auth")).includes("0001_auth.sql"));

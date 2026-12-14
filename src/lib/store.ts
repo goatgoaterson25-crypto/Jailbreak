@@ -417,6 +417,7 @@ export const useJail = create<JailState>((set, get) => ({
           contentType: file.type || "video/mp4",
           clientPayload: JSON.stringify({
             id,
+            creatorId: s0.meId,
             creatorName: s0.name,
             channel,
             byteSize: file.size,
@@ -444,7 +445,7 @@ export const useJail = create<JailState>((set, get) => ({
         made.push(clip);
       } catch (error) {
         console.error("[store] video upload failed", error);
-        get().pushToast("upload failed — check your sign-in and connection");
+        get().pushToast("upload failed — check your connection and try again");
       }
     }
 

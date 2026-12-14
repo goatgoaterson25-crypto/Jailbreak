@@ -45,7 +45,7 @@ export function Feed() {
   const archive = clips.filter((c) => c.expiresAt > now);
   const membership = playable.map((c) => c.id).join("|");
   const rankedIds = useMemo(() => {
-    return [...playable].sort((a, b) => b.score - a.score || b.createdAt - a.createdAt).map((c) => c.id);
+    return [...playable].sort((a, b) => b.createdAt - a.createdAt || b.score - a.score).map((c) => c.id);
     // Reshuffle only when the set of loops changes, not on every heart.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [membership]);

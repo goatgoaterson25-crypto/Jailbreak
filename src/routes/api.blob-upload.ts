@@ -1,0 +1,154 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { handleUpload } from "@vercel/blob/client";
+import { getSql } from "@/lib/db";
+import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
+import { requireUserId } from "@/lib/auth/verify.server";
+
+const MAX_BYTES = 150 * 1024 * 1024;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+type UploadPayload = {
+  id: string;
+  creatorId: string;
+  creatorName: string;
+  channel: string;
+  createdAt: number;
+  expiresAt: number;
+  byteSize: number;
+};
+
+export const Route = createFileRoute("/api/blob-upload")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        try {
+          assertSameSiteRequest();
+
+          const body = await request.json();
+
+          const result = await handleUpload({
+            request,
+            body,
+            onBeforeGenerateToken: async (
+              pathname,
+              clientPayload,
+            ) => {
+              const creatorId = await requireUserId();
+
+              if (!clientPayload) {
+                throw new Error("Missing upload metadata");
+              }
+
+              const data = JSON.parse(clientPayload) as {
+                id?: string;
+                creatorName?: string;
+                channel?: string;
+                byteSize?: number;
+              };
+
+              if (
+                !data.id ||
+                !/^[0-9a-f-]{36}$/i.test(data.id) ||
+                pathname !== `clips/${data.id}`
+              ) {
+                throw new Error("Invalid upload path");
+              }
+
+              const creatorName =
+                typeof data.creatorName === "string"
+                  ? data.creatorName.trim().slice(0, 40)
+                  : "";
+
+              const channel =
+                typeof data.channel === "string"
+                  ? data.channel.trim().slice(0, 40)
+                  : "";
+
+              if (!creatorName || !channel || !Number.isSafeInteger(data.byteSize) || !data.byteSize || data.byteSize > MAX_BYTES) {
+                throw new Error("Invalid creator metadata");
+              }
+
+              const createdAt = Date.now();
+
+              const payload: UploadPayload = {
+                id: data.id,
+                creatorId,
+                creatorName,
+                channel,
+                createdAt,
+                expiresAt: createdAt + DAY_MS,
+                byteSize: data.byteSize!,
+              };
+
+              return {
+                allowedContentTypes: ["video/*"],
+                maximumSizeInBytes: MAX_BYTES,
+                validUntil: Date.now() + 10 * 60 * 1000,
+                addRandomSuffix: false,
+                ttlDays: 1,
+                tokenPayload: JSON.stringify(payload),
+              };
+            },
+
+            onUploadCompleted: async ({ blob, tokenPayload }) => {
+              if (!tokenPayload) {
+                throw new Error("Missing signed upload payload");
+              }
+
+              const payload = JSON.parse(
+                tokenPayload,
+              ) as UploadPayload;
+
+              if (
+                !payload.id ||
+                !payload.creatorId ||
+                !payload.createdAt ||
+                !payload.expiresAt ||
+                !blob.url ||
+                !blob.contentType?.startsWith("video/")
+              ) {
+                throw new Error("Invalid completed upload");
+              }
+
+              const sql = await getSql();
+
+              await sql.query(
+                `INSERT INTO jailbreak_clips (
+                  id, creator_id, creator_name, channel,
+                  created_at, expires_at, video_url,
+                  content_type, byte_size
+                )
+                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+                ON CONFLICT (id) DO NOTHING`,
+                [
+                  payload.id,
+                  payload.creatorId,
+                  payload.creatorName,
+                  payload.channel,
+                  payload.createdAt,
+                  payload.expiresAt,
+                  blob.url,
+                  blob.contentType,
+                  payload.byteSize,
+                ],
+              );
+            },
+          });
+
+          return Response.json(result);
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : "Upload failed";
+
+          const status =
+            message === "Unauthorized" ? 401 :
+            message.includes("cross-site") ? 403 : 400;
+
+          console.error("[api/blob-upload]", message);
+
+          return Response.json({ error: message }, { status });
+        }
+      },
+    },
+  },
+});

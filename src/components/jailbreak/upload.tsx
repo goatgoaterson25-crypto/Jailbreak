@@ -62,7 +62,7 @@ export function UploadView() {
           }}
         />
         <Upload size={18} aria-hidden />
-        <span>{busy ? "Reading video…" : "Upload videos from phone"}</span>
+        <span>{busy ? "Uploading video…" : "Upload videos from phone"}</span>
       </div>
 
       <p className="grid-label">Preview grid · {clips.length} in memory</p>
@@ -100,8 +100,7 @@ export function UploadView() {
       </button>
 
       <p className="tip">
-        Tip: open in Safari, Add to Home Screen for the app feel. Only the first 7 seconds loop. Nothing is
-        uploaded — these stay on this device until tomorrow.
+        Tip: open in your browser and add to your Home Screen for the app feel. Videos are shared to the public feed and expire after 24 hours.
       </p>
     </section>
   );

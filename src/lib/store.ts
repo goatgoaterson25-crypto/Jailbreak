@@ -1,6 +1,7 @@
 import { create } from "zustand";
+import { upload } from "@vercel/blob/client";
 import { channelNow, clampName, electPatch, rescore, todayKey, type Aura, type Background } from "@/lib/algo";
-import { deleteBlob, getBlob, putBlob } from "@/lib/idb";
+import { deleteBlob, getBlob } from "@/lib/idb";
 
 export type { Aura, Background };
 
@@ -18,6 +19,7 @@ export type ClipMeta = {
   quickSkips: number;
   score: number;
   buried: boolean;
+  videoUrl?: string;
 };
 
 export type Toast = { id: number; text: string };
@@ -160,16 +162,21 @@ function isVideo(file: File): boolean {
 function asClip(value: unknown): ClipMeta | null {
   if (!value || typeof value !== "object") return null;
   const c = value as Partial<ClipMeta>;
-  if (typeof c.id !== "string" || typeof c.createdAt !== "number" || typeof c.expiresAt !== "number") {
-    return null;
-  }
+  const createdAt = Number(c.createdAt);
+  const expiresAt = Number(c.expiresAt);
+  if (
+    typeof c.id !== "string" ||
+    !c.id ||
+    !Number.isFinite(createdAt) ||
+    !Number.isFinite(expiresAt)
+  ) return null;
   return {
     id: c.id,
     creatorId: typeof c.creatorId === "string" ? c.creatorId : "me",
     creatorName: typeof c.creatorName === "string" ? c.creatorName : "anya 🦋✨",
     channel: typeof c.channel === "string" ? c.channel : "TONIGHT",
-    createdAt: c.createdAt,
-    expiresAt: c.expiresAt,
+    createdAt,
+    expiresAt,
     hearts: Number(c.hearts) || 0,
     views: Number(c.views) || 0,
     watchMs: Number(c.watchMs) || 0,
@@ -177,6 +184,7 @@ function asClip(value: unknown): ClipMeta | null {
     quickSkips: Number(c.quickSkips) || 0,
     score: Number(c.score) || 0,
     buried: Boolean(c.buried),
+    videoUrl: typeof c.videoUrl === "string" ? c.videoUrl : undefined,
   };
 }
 
@@ -226,6 +234,42 @@ async function hydrateClips(
     } catch {
       set((s) => ({ clips: s.clips.filter((c) => c.id !== id) }));
     }
+  }
+}
+
+
+async function refreshPublicClips(
+  set: (partial: Partial<JailState> | ((s: JailState) => Partial<JailState>)) => void,
+  get: () => JailState,
+): Promise<ClipMeta[]> {
+  try {
+    const response = await fetch("/api/clips", { cache: "no-store" });
+    if (!response.ok) return [];
+    const data = await response.json() as { clips?: Array<ClipMeta & { isMine?: boolean }> };
+    const state = get();
+    const remote = (data.clips ?? [])
+      .map((item) => asClip({
+        ...item,
+        creatorId: item.isMine ? state.meId : item.creatorId,
+      }))
+      .filter((clip): clip is ClipMeta => !!clip && !!clip.videoUrl);
+
+    set((current) => {
+      const ids = new Set(remote.map((clip) => clip.id));
+      const clips = [...remote, ...current.clips.filter((clip) => !ids.has(clip.id))]
+        .sort((a, b) => b.createdAt - a.createdAt);
+      const urls = { ...current.urls };
+      for (const clip of remote) urls[clip.id] = clip.videoUrl!;
+      return {
+        clips,
+        urls,
+        mode: clips.length && current.mode === "upload" ? "feed" : current.mode,
+      };
+    });
+    return remote;
+  } catch (error) {
+    console.error("[store] public feed refresh failed", error);
+    return [];
   }
 }
 
@@ -335,8 +379,9 @@ export const useJail = create<JailState>((set, get) => ({
       };
     });
 
-    const ids = fresh.map((c) => c.id);
+    const ids = fresh.filter((c) => !c.videoUrl).map((c) => c.id);
     if (ids.length) void hydrateClips(ids, set, get);
+    void refreshPublicClips(set, get);
     return Promise.resolve();
   },
 
@@ -348,48 +393,69 @@ export const useJail = create<JailState>((set, get) => ({
       get().pushToast("pick a video from your camera roll");
       return;
     }
-    const ok = videos.filter((file) => file.size <= MAX_BYTES);
-    if (ok.length !== videos.length) get().pushToast("skipped one over 150MB — only 7 seconds play anyway");
+
+    const ok = videos.filter((file) => file.size > 0 && file.size <= MAX_BYTES);
+    if (ok.length !== videos.length) {
+      get().pushToast("skipped an empty video or one over 150MB");
+    }
     if (!ok.length) return;
 
     const s0 = get();
     const channel = channelNow();
     const made: ClipMeta[] = [];
     const urls = { ...s0.urls };
+
     for (const file of ok) {
       const id = crypto.randomUUID();
       const now = Date.now();
-      const clip: ClipMeta = {
-        id,
-        creatorId: s0.meId,
-        creatorName: s0.name,
-        channel,
-        createdAt: now,
-        expiresAt: now + DAY_MS,
-        hearts: 0,
-        views: 0,
-        watchMs: 0,
-        completions: 0,
-        quickSkips: 0,
-        score: 0.2,
-        buried: false,
-      };
+
       try {
-        await putBlob(id, file);
-      } catch {
-        get().pushToast("kept in this tab only — storage blinked");
+        const blob = await upload(`clips/${id}`, file, {
+          access: "public",
+          handleUploadUrl: "/api/blob-upload",
+          multipart: true,
+          contentType: file.type || "video/mp4",
+          clientPayload: JSON.stringify({
+            id,
+            creatorName: s0.name,
+            channel,
+            byteSize: file.size,
+          }),
+        });
+
+        const clip: ClipMeta = {
+          id,
+          creatorId: s0.meId,
+          creatorName: s0.name,
+          channel,
+          createdAt: now,
+          expiresAt: now + DAY_MS,
+          hearts: 0,
+          views: 0,
+          watchMs: 0,
+          completions: 0,
+          quickSkips: 0,
+          score: 0.2,
+          buried: false,
+          videoUrl: blob.url,
+        };
+
+        urls[id] = blob.url;
+        made.push(clip);
+      } catch (error) {
+        console.error("[store] video upload failed", error);
+        get().pushToast("upload failed — check your sign-in and connection");
       }
-      const prev = urls[id];
-      if (prev) URL.revokeObjectURL(prev);
-      urls[id] = URL.createObjectURL(file);
-      made.push(clip);
     }
 
-    set((s) => {
-      let toasts = s.toasts;
-      let treats = s.treats;
-      let postedDay = s.postedDay;
+    if (!made.length) return;
+
+    set((state) => {
+      let toasts = state.toasts;
+      let treats = state.treats;
+      let postedDay = state.postedDay;
       const day = todayKey();
+
       if (postedDay !== day && treats < 3) {
         treats += 1;
         postedDay = day;
@@ -397,16 +463,22 @@ export const useJail = create<JailState>((set, get) => ({
       } else if (postedDay !== day) {
         postedDay = day;
       }
-      const unlocked = withUnlock(treats, s.moneyGun, s.filterUnlocked, s.filterOn, toasts);
-      const clips = [...made, ...s.clips];
-      const queen = electPatch(clips, s.meId, s.isQueen, s.queenCount);
+
+      const unlocked = withUnlock(
+        treats, state.moneyGun, state.filterUnlocked, state.filterOn, toasts,
+      );
+      const clips = [...made, ...state.clips];
+      const queen = electPatch(clips, state.meId, state.isQueen, state.queenCount);
       let nextToasts = unlocked.toasts;
-      if (queen.queenCount > s.queenCount) {
+
+      if (queen.queenCount > state.queenCount) {
         nextToasts = toast(nextToasts, `you're queen of ${channel.toLowerCase()}`);
       }
+
       return {
         clips,
-        urls,
+        urls: { ...state.urls, ...urls },
+        mode: "feed" as Mode,
         treats,
         postedDay,
         toasts: nextToasts,
@@ -416,6 +488,18 @@ export const useJail = create<JailState>((set, get) => ({
         ...queen,
       };
     });
+
+    // Wait for the server callback to register the uploaded clips.
+    const uploadedIds = new Set(made.map((clip) => clip.id));
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const synced = await refreshPublicClips(set, get);
+      if ([...uploadedIds].every((id) => synced.some((clip) => clip.id === id))) {
+        break;
+      }
+      if (attempt < 9) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    }
   },
 
   setName: (name) => set({ name: clampName(name) }),
@@ -445,7 +529,7 @@ export const useJail = create<JailState>((set, get) => ({
       const follows = new Set(s.follows);
       let crowd = s.crowd;
       let toasts = s.toasts;
-      if (heartsSent[clip.creatorId] >= 10 && !follows.has(clip.creatorId)) {
+      if (n > 0 && clip.creatorId !== s.meId && !follows.has(clip.creatorId)) {
         follows.add(clip.creatorId);
         crowd += 1;
         const label = creatorLabel(s, clip);

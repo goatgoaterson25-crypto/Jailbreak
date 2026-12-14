@@ -1,0 +1,52 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { getSql } from "@/lib/db";
+import { getSessionUser } from "@/lib/auth/verify.server";
+
+export const Route = createFileRoute("/api/clips")({
+  server: {
+    handlers: {
+      GET: async () => {
+        try {
+          const sql = await getSql();
+          const now = Date.now();
+
+          const clips = await sql.query(
+            `SELECT
+              id,
+              creator_id AS "creatorId",
+              creator_name AS "creatorName",
+              channel,
+              created_at AS "createdAt",
+              expires_at AS "expiresAt",
+              hearts,
+              views,
+              watch_ms AS "watchMs",
+              completions,
+              quick_skips AS "quickSkips",
+              score,
+              buried,
+              video_url AS "videoUrl"
+            FROM jailbreak_clips
+            WHERE buried = FALSE
+              AND expires_at > $1
+            ORDER BY created_at DESC
+            LIMIT 200`,
+            [now],
+          );
+
+          const user = await getSessionUser().catch(() => null);
+          return Response.json({ clips: clips.map((clip) => ({
+            ...clip,
+            isMine: Boolean(user && user.id === clip.creatorId),
+          })) });
+        } catch (error) {
+          console.error("[api/clips] feed failed", error);
+          return Response.json(
+            { error: "Could not load the public feed" },
+            { status: 500 },
+          );
+        }
+      },
+    },
+  },
+});

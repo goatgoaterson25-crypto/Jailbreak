@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiBlobUploadRouteImport } from './routes/api.blob-upload'
+import { Route as ApiClipsRouteImport } from './routes/api.clips'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBlobUploadRoute = ApiBlobUploadRouteImport.update({
+  id: '/api/blob-upload',
+  path: '/api/blob-upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiClipsRoute = ApiClipsRouteImport.update({
+  id: '/api/clips',
+  path: '/api/clips',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/blob-upload': typeof ApiBlobUploadRoute
+  '/api/clips': typeof ApiClipsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/blob-upload': typeof ApiBlobUploadRoute
+  '/api/clips': typeof ApiClipsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/blob-upload': typeof ApiBlobUploadRoute
+  '/api/clips': typeof ApiClipsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/blob-upload' | '/api/clips'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/blob-upload' | '/api/clips'
+  id: '__root__' | '/' | '/api/blob-upload' | '/api/clips'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiBlobUploadRoute: typeof ApiBlobUploadRoute
+  ApiClipsRoute: typeof ApiClipsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/blob-upload': {
+      id: '/api/blob-upload'
+      path: '/api/blob-upload'
+      fullPath: '/api/blob-upload'
+      preLoaderRoute: typeof ApiBlobUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/clips': {
+      id: '/api/clips'
+      path: '/api/clips'
+      fullPath: '/api/clips'
+      preLoaderRoute: typeof ApiClipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiBlobUploadRoute: ApiBlobUploadRoute,
+  ApiClipsRoute: ApiClipsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

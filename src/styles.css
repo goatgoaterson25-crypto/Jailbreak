@@ -1084,3 +1084,281 @@
     animation-duration: 0.2s;
   }
 }
+
+
+/* Jailbreak first-visit invitation */
+.onboarding-card {
+  position: absolute;
+  z-index: 45;
+  left: 1rem;
+  right: 1rem;
+  bottom: calc(5.2rem + env(safe-area-inset-bottom));
+  max-height: min(42%, 20rem);
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 1.2rem;
+  background: rgba(18,15,28,.95);
+  color: #f6f1ea;
+  box-shadow: 0 12px 35px rgba(0,0,0,.38);
+  backdrop-filter: blur(18px);
+}
+.onboarding-close {
+  position: absolute;
+  top: .35rem;
+  right: .7rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+.onboarding-eyebrow {
+  margin: 0 2rem .35rem 0;
+  font-size: .62rem;
+  letter-spacing: .18em;
+  opacity: .7;
+}
+.onboarding-card h2 {
+  margin: 0 1.5rem .3rem 0;
+  font-size: 1.15rem;
+}
+.onboarding-copy,
+.onboarding-signin p {
+  font-size: .78rem;
+  line-height: 1.4;
+  opacity: .82;
+}
+.onboarding-choices {
+  display: grid;
+  gap: .45rem;
+  margin-top: .65rem;
+}
+.onboarding-choice {
+  display: grid;
+  grid-template-columns: 1.7rem 1fr;
+  gap: .15rem .45rem;
+  align-items: center;
+  width: 100%;
+  padding: .65rem;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: .8rem;
+  background: rgba(255,255,255,.06);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.onboarding-choice.selected {
+  border-color: rgba(255,255,255,.8);
+  background: rgba(255,255,255,.14);
+}
+.onboarding-choice span {
+  grid-row: span 2;
+  font-size: 1.2rem;
+}
+.onboarding-choice b { font-size: .78rem; }
+.onboarding-choice small { font-size: .68rem; opacity: .7; }
+.onboarding-signin { margin-top: .65rem; }
+.onboarding-signin > div { margin-top: .4rem; }
+.onboarding-note {
+  padding: .5rem;
+  border-radius: .6rem;
+  background: rgba(255,255,255,.08);
+}
+.onboarding-continue {
+  display: block;
+  width: 100%;
+  margin-top: .55rem;
+  padding: .55rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: .74rem;
+  text-decoration: underline;
+  opacity: .78;
+  cursor: pointer;
+}
+
+/* Jailbreak account + Microduck profile */
+.jb-account{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:linear-gradient(145deg,rgba(24,18,48,.94),rgba(8,12,28,.94));color:#fff;box-shadow:0 18px 60px rgba(0,0,0,.24)}
+.jb-account h3{font-size:1.2rem;margin:.2rem 0 .45rem}
+.jb-kicker{font-size:.64rem;letter-spacing:.18em;font-weight:900;opacity:.72;margin:0 0 .5rem;overflow-wrap:anywhere}
+.jb-muted{font-size:.78rem;line-height:1.5;opacity:.72;margin:.25rem 0 .85rem}
+.jb-tabs,.jb-role-grid,.jb-pet-grid,.jb-outfits,.jb-style-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:.65rem 0}
+.jb-tabs button,.jb-role,.jb-pet-choice,.jb-outfit,.jb-toggle,.jb-solo{border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:.7rem;background:rgba(255,255,255,.055);color:inherit;text-align:left}
+.jb-tabs button{font-size:.78rem;text-align:center}.jb-tabs button.active,.jb-role.selected,.jb-pet-choice.selected,.jb-outfit.selected,.jb-toggle.active{border-color:#d6a5ff;background:rgba(180,115,255,.17);box-shadow:inset 0 0 0 1px rgba(214,165,255,.25)}
+.jb-auth-form{display:grid;gap:.55rem}
+.jb-auth-form input,.jb-field input,.jb-style-row select{width:100%;min-width:0;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:.75rem;background:rgba(0,0,0,.28);color:inherit;outline:none}
+.jb-auth-form input::placeholder,.jb-field input::placeholder{color:rgba(255,255,255,.48)}
+.jb-field{display:grid;gap:.35rem;margin:.65rem 0;font-size:.78rem}.jb-field>span,.jb-style-row label>span{font-size:.7rem;opacity:.72}
+.jb-role{display:grid;gap:.35rem;min-height:92px}.jb-role b{font-size:.84rem}.jb-role span,.jb-pet-choice small,.jb-outfit small{font-size:.68rem;line-height:1.4;opacity:.7}
+.jb-section-title{font-size:.76rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin:1rem 0 .4rem}
+.jb-pet-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.jb-pet-head .jb-muted{margin:0}
+.jb-solo{font-size:.68rem;white-space:nowrap;padding:.55rem .7rem}.jb-solo.active{border-color:#b9a2ff}
+.jb-pet-stage{display:flex;align-items:center;gap:1rem;padding:1rem;border-radius:18px;background:radial-gradient(circle at 22% 30%,rgba(113,81,255,.38),transparent 52%),linear-gradient(120deg,rgba(255,255,255,.1),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.14);margin:.7rem 0}
+.jb-duck{position:relative;isolation:isolate;flex:0 0 112px;width:112px;height:112px;border-radius:48% 48% 43% 43%;background:radial-gradient(circle at 32% 18%,#fff 0 5%,#f5f1e8 24%,#cbd4e5 72%,#737e99 100%);box-shadow:inset -10px -12px 18px rgba(25,31,55,.24),inset 7px 7px 16px rgba(255,255,255,.8),0 14px 30px rgba(0,0,0,.48),0 0 25px rgba(132,104,255,.22);animation:jb-duck-float 3.2s ease-in-out infinite}
+.jb-duck:before{content:"";position:absolute;left:15%;right:15%;bottom:-5%;height:27%;border-radius:50%;background:linear-gradient(#aebbd0,#59647b);filter:blur(1px);z-index:-1}
+.jb-duck-headphones{position:absolute;z-index:0;left:3%;right:3%;top:5%;height:72%;border:8px solid #171a2b;border-bottom:0;border-radius:55% 55% 0 0;filter:drop-shadow(0 0 7px rgba(125,91,255,.65))}
+.jb-duck-headphones:before,.jb-duck-headphones:after{content:"";position:absolute;top:48%;width:15px;height:28px;border-radius:9px;background:linear-gradient(135deg,#a9f7ff,#5e58e8 55%,#171a2b);box-shadow:0 0 12px rgba(105,218,255,.65)}
+.jb-duck-headphones:before{left:-13px}.jb-duck-headphones:after{right:-13px}
+.jb-duck-crown{position:absolute;z-index:5;top:-15px;left:42%;font-size:22px;color:#ffe08a;text-shadow:0 0 7px #ffb938,0 0 17px rgba(255,196,75,.8);transform:rotate(-8deg)}
+.jb-duck-shine{position:absolute;left:18%;top:13%;width:28%;height:14%;border-radius:50%;background:rgba(255,255,255,.6);filter:blur(5px);transform:rotate(-25deg)}
+.jb-duck-eye{position:absolute;z-index:4;top:35%;width:16px;height:21px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff 0 12%,#8eeaff 14%,#151526 42%,#05050b 100%);box-shadow:inset 2px 2px 3px #fff,0 0 0 4px rgba(255,255,255,.72),0 0 12px rgba(91,210,255,.48)}
+.jb-duck-eye.left{left:31%}.jb-duck-eye.right{right:31%}
+.jb-duck-beak{position:absolute;z-index:5;left:39%;top:54%;width:27px;height:16px;border-radius:45% 45% 60% 60%;background:linear-gradient(#ffd16b,#f07828 70%,#b94320);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.jb-duck-hood{position:absolute;z-index:2;left:17%;right:17%;bottom:1%;height:36%;border-radius:48% 48% 32% 32%;background:linear-gradient(145deg,#34354f,#111322 62%,#080a12);border:1px solid rgba(174,160,255,.65);box-shadow:inset 0 5px 9px rgba(255,255,255,.12),0 0 12px rgba(113,91,255,.35)}
+.jb-duck-hood:after{content:"♛";position:absolute;left:42%;top:19%;font-size:15px;color:#a8f4ff;text-shadow:0 0 8px #5b9dff}
+.jb-duck-wing{position:absolute;z-index:3;right:3%;top:56%;width:30px;height:25px;border-radius:60% 40% 60% 40%;background:linear-gradient(135deg,#fff,#aebbd0);transform:rotate(22deg);box-shadow:inset -3px -4px 5px rgba(30,40,70,.2),0 4px 9px rgba(0,0,0,.22)}
+.jb-duck-chain{position:absolute;z-index:5;left:46%;bottom:9%;color:#ffe9a3;font-size:1rem;text-shadow:0 0 8px #fff,0 0 15px #9b78ff}
+.jb-duck-microduck-cloud{filter:hue-rotate(160deg) saturate(.72)}.jb-duck-microduck-shadow{filter:brightness(.55) saturate(.7)}.jb-duck-microduck-neon{filter:hue-rotate(225deg) saturate(1.5);box-shadow:0 0 24px #a855f7,0 0 48px rgba(34,211,238,.35)}
+.jb-pet-copy{display:grid;gap:.22rem}.jb-pet-copy b{font-size:1.05rem}.jb-pet-copy span{font-size:.76rem;color:#e5c7ff}.jb-pet-copy small{font-size:.67rem;opacity:.65}
+.jb-pet-choice,.jb-outfit{display:grid;gap:.25rem;min-height:82px}.jb-pet-choice>span,.jb-fit-icon{font-size:1.35rem}.jb-pet-choice b,.jb-outfit b{font-size:.76rem}.jb-pet-choice:disabled,.jb-outfit:disabled{opacity:.55;cursor:not-allowed}
+.jb-outfit{grid-template-columns:30px 1fr;align-items:center}.jb-outfit small{grid-column:2}
+.jb-style-row{align-items:end}.jb-style-row label{display:grid;gap:.3rem;min-width:0}.jb-style-row select{font-size:.78rem}.jb-toggle{font-size:.72rem;text-align:center}
+.jb-solo-state{display:grid;gap:.3rem;padding:1rem;border:1px dashed rgba(255,255,255,.24);border-radius:14px;font-size:.8rem}.jb-solo-state span{opacity:.7;font-size:.72rem}
+.jb-save{width:100%;margin-top:.7rem}.jb-message{font-size:.72rem;line-height:1.5;opacity:.82;overflow-wrap:anywhere}
+.jb-account button:disabled{opacity:.5}
+@media(min-width:520px){.jb-pet-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.jb-outfits{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@keyframes jb-duck-float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-7px) rotate(3deg)}}
+/* Persistent app-owned Microduck companion */
+.jb-companion{position:fixed;z-index:90;width:76px;height:92px;padding:0;border:0;background:transparent;color:#fff;touch-action:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;overflow:visible;cursor:grab;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.jb-companion:active{cursor:grabbing}
+.jb-companion .jb-duck{flex:none;width:112px;height:112px;transform:scale(.62);transform-origin:center;margin-bottom:-22px;pointer-events:none}
+.jb-companion-name{max-width:82px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:900;letter-spacing:.03em;text-shadow:0 2px 7px #090414;background:rgba(12,8,28,.78);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:3px 8px}
+.jb-companion .mood-excited .jb-duck-eye{transform:scale(1.25)}
+.jb-companion .mood-excited .jb-duck-beak{transform:scale(1.2) translateY(2px)}
+.jb-companion .mood-celebrate .jb-duck{animation:jb-duck-celebrate .42s ease-in-out 3}
+.jb-companion .mood-curious .jb-duck-eye.right{transform:translateY(-3px) scale(1.1)}
+.jb-companion-celebrate .jb-companion-name{border-color:#ffe08a;box-shadow:0 0 16px rgba(255,208,95,.5)}
+@keyframes jb-duck-celebrate{0%,100%{rotate:0deg;translate:0 0}25%{rotate:-12deg;translate:0 -7px}75%{rotate:12deg;translate:0 -7px}}
+@media(prefers-reduced-motion:reduce){.jb-companion .jb-duck,.jb-companion-celebrate .jb-duck{animation:none}}
+
+
+/* Jailbreak Miya and Kita companion artwork */
+.jb-duck-beak {
+  left:40%;top:54%;width:23px;height:11px;border-radius:48% 48% 62% 62%;
+  clip-path:none;background:linear-gradient(180deg,#ffdc70,#ff9b24 65%,#e86b19);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.55),0 2px 3px rgba(0,0,0,.24);
+}
+.jb-duck-beak:after {
+  content:"";position:absolute;left:20%;right:20%;top:48%;height:1px;
+  border-radius:50%;background:rgba(160,65,18,.48);
+}
+.jb-pet-avatar {
+  position:relative;isolation:isolate;flex:0 0 112px;width:112px;height:112px;
+  overflow:visible;animation:jb-duck-float 3.2s ease-in-out infinite;
+  filter:drop-shadow(0 12px 12px rgba(0,0,0,.28));
+}
+.jb-pet-profile-preview{flex:0 0 112px}
+.jb-pet-puppy .jb-puppy-face {
+  position:absolute;inset:17% 8% 8%;border-radius:48% 48% 46% 46%;
+  background:radial-gradient(circle at 34% 18%,#fff9e9 0 7%,#fff0d9 28%,#e9b878 75%,#c98750);
+  box-shadow:inset 7px 7px 12px rgba(255,255,255,.8),inset -7px -9px 13px rgba(119,65,36,.2),0 8px 18px rgba(0,0,0,.2);
+}
+.jb-puppy-ear {
+  position:absolute;z-index:-1;top:21%;width:35%;height:52%;border-radius:55% 45% 65% 55%;
+  background:linear-gradient(145deg,#e8b77d,#a96743 75%);
+  box-shadow:inset 5px 3px 8px rgba(255,220,170,.55);
+}
+.jb-puppy-ear.left{left:0;transform:rotate(-25deg)}
+.jb-puppy-ear.right{right:0;transform:scaleX(-1) rotate(-25deg)}
+.jb-puppy-eye {
+  position:absolute;z-index:2;top:43%;width:13px;height:17px;border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#fff 0 12%,#9c624a 18%,#281526 64%,#08050b);
+  box-shadow:0 0 0 3px rgba(255,255,255,.7),0 2px 5px rgba(0,0,0,.28);
+}
+.jb-puppy-eye.left{left:29%}.jb-puppy-eye.right{right:29%}
+.jb-puppy-muzzle {
+  position:absolute;z-index:3;left:30%;top:56%;width:40%;height:25%;border-radius:50%;
+  background:radial-gradient(circle at 50% 10%,#fff 0 10%,#fff5e8 75%,#e8c9a9);
+}
+.jb-puppy-nose {
+  position:absolute;z-index:4;left:45%;top:57%;width:11%;height:8%;
+  border-radius:48% 48% 55% 55%;background:linear-gradient(#51352f,#1d1720);
+}
+.jb-puppy-mouth {
+  position:absolute;z-index:4;left:47%;top:64%;width:7%;height:8%;
+  border-left:2px solid #79504a;border-bottom:2px solid #79504a;border-radius:0 0 0 8px;
+}
+.jb-puppy-tongue {
+  position:absolute;z-index:5;left:45%;top:69%;width:14%;height:12%;
+  border-radius:30% 30% 55% 55%;background:linear-gradient(#ff9cae,#ed668b);
+}
+.jb-puppy-bow {
+  position:absolute;z-index:6;top:16%;font-size:23px;color:#ff8fc5;
+  text-shadow:0 2px 5px rgba(146,54,112,.4);
+}
+.jb-puppy-bow.left{left:8%;transform:rotate(-22deg)}
+.jb-puppy-bow.right{right:7%;transform:rotate(22deg)}
+.jb-puppy-collar {
+  position:absolute;z-index:5;left:23%;right:23%;bottom:8%;height:9%;
+  border-radius:50%;border:4px solid #ff8fc5;border-top:0;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));
+}
+.jb-puppy-tag{position:absolute;z-index:6;left:47%;bottom:0;font-size:12px;color:#ffe4f2;text-shadow:0 0 5px #ff8fc5}
+.jb-puppy-paw {
+  position:absolute;z-index:4;bottom:-1%;width:25%;height:22%;border-radius:50%;
+  background:linear-gradient(145deg,#fff5e9,#e8bd92);
+}
+.jb-puppy-paw.left{left:13%}.jb-puppy-paw.right{right:13%}
+.jb-pet-kitten .jb-kitten-face {
+  position:absolute;inset:20% 8% 7%;border-radius:48% 48% 45% 45%;
+  background:radial-gradient(circle at 34% 18%,#fff 0 8%,#f7f5ff 34%,#c9c9dc 78%,#8588a8);
+  box-shadow:inset 7px 7px 12px rgba(255,255,255,.9),inset -7px -9px 13px rgba(65,65,100,.2),0 8px 18px rgba(0,0,0,.2);
+}
+.jb-kitten-ear {
+  position:absolute;z-index:-1;top:4%;width:39%;height:48%;
+  background:linear-gradient(145deg,#e4e3f5,#9295b6);
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.2));
+}
+.jb-kitten-ear:after {
+  content:"";position:absolute;inset:24% 25% 12%;
+  background:linear-gradient(#ffbfd8,#ed91b9);clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+.jb-kitten-ear.left{left:4%;transform:rotate(-12deg)}
+.jb-kitten-ear.right{right:4%;transform:rotate(12deg)}
+.jb-kitten-eye {
+  position:absolute;z-index:2;top:43%;width:15px;height:19px;border-radius:50%;
+  background:radial-gradient(circle at 35% 24%,#fff 0 13%,#a88bff 18%,#38235e 60%,#090711);
+  box-shadow:0 0 0 3px rgba(255,255,255,.8),0 0 9px rgba(177,145,255,.5);
+}
+.jb-kitten-eye.left{left:28%}.jb-kitten-eye.right{right:28%}
+.jb-kitten-nose {
+  position:absolute;z-index:4;left:47%;top:59%;width:9%;height:7%;
+  border-radius:45% 45% 60% 60%;background:#ee9ab9;
+}
+.jb-kitten-mouth {
+  position:absolute;z-index:4;left:44%;top:64%;width:13%;height:7%;
+  border-bottom:2px solid #8e718e;border-radius:50%;
+}
+.jb-kitten-whiskers {
+  position:absolute;z-index:4;top:61%;width:25%;height:1px;background:#fff;
+  box-shadow:0 5px 0 rgba(255,255,255,.9),0 -5px 0 rgba(255,255,255,.9);
+}
+.jb-kitten-whiskers.left{left:2%;transform:rotate(8deg)}
+.jb-kitten-whiskers.right{right:2%;transform:rotate(-8deg)}
+.jb-kitten-bow {
+  position:absolute;z-index:6;right:9%;top:17%;font-size:25px;color:#c5a1ff;
+  text-shadow:0 2px 5px rgba(84,46,150,.4);transform:rotate(18deg);
+}
+.jb-kitten-collar {
+  position:absolute;z-index:5;left:22%;right:22%;bottom:8%;height:9%;
+  border-radius:50%;border:4px solid #bd9cff;border-top:0;
+}
+.jb-kitten-bell{position:absolute;z-index:6;left:48%;bottom:0;font-size:10px;color:#ffe6a3;text-shadow:0 0 6px #f4c96c}
+.jb-kitten-paw {
+  position:absolute;z-index:4;bottom:-1%;width:24%;height:20%;border-radius:50%;
+  background:linear-gradient(145deg,#fff,#d5d3e8);
+}
+.jb-kitten-paw.left{left:13%}.jb-kitten-paw.right{right:13%}
+.jb-companion .jb-pet-avatar,.jb-companion .jb-duck {
+  flex:none;width:112px;height:112px;transform:scale(.62);transform-origin:center;
+  margin-bottom:-22px;pointer-events:none;
+}
+.jb-companion .mood-excited .jb-puppy-eye,.jb-companion .mood-excited .jb-kitten-eye,
+.jb-companion .mood-excited .jb-duck-eye{transform:scale(1.2)}
+.jb-companion .mood-curious .jb-puppy-eye.right,.jb-companion .mood-curious .jb-kitten-eye.right,
+.jb-companion .mood-curious .jb-duck-eye.right{transform:translateY(-3px) scale(1.1)}
+@media(prefers-reduced-motion:reduce){.jb-pet-avatar{animation:none}}

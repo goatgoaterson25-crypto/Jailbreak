@@ -1,6 +1,7 @@
 import { create } from "zustand";
+import { upload } from "@vercel/blob/client";
 import { channelNow, clampName, electPatch, rescore, todayKey, type Aura, type Background } from "@/lib/algo";
-import { deleteBlob, getBlob, putBlob } from "@/lib/idb";
+import { deleteBlob, getBlob } from "@/lib/idb";
 
 export type { Aura, Background };
 
@@ -18,16 +19,28 @@ export type ClipMeta = {
   quickSkips: number;
   score: number;
   buried: boolean;
+  videoUrl?: string;
+  avatarUrl?: string;
 };
 
 export type Toast = { id: number; text: string };
 
 type Mode = "upload" | "feed";
+export type OnboardingChoice = "creator" | "discoverer" | null;
+export type PetMood = "idle" | "excited" | "celebrate" | "curious";
+export type PetProfileState = {
+  petEnabled?: boolean;
+  petId?: string;
+  petName?: string;
+  petLevel?: number;
+  petXp?: number;
+};
 
 export type JailState = {
   ready: boolean;
   mode: Mode;
   meId: string;
+  accountId: string | null;
   name: string;
   aura: Aura;
   background: Background;
@@ -51,6 +64,25 @@ export type JailState = {
   avatar: string | null;
   toasts: Toast[];
   hydrated: boolean;
+  scrollCount: number;
+  onboardingDismissed: boolean;
+  onboardingChoice: OnboardingChoice;
+  petEnabled: boolean;
+  petId: string;
+  petName: string;
+  petLevel: number;
+  petXp: number;
+  petMood: PetMood;
+  petDismissed: boolean;
+  setPetProfile: (profile: PetProfileState) => void;
+  awardPetXp: (amount: number) => void;
+  reactPet: (mood: PetMood) => void;
+  dismissPetSession: () => void;
+  setPetMood: (mood: PetMood) => void;
+  setAccountIdentity: (userId: string | null, displayName?: string | null) => void;
+  recordSwipe: () => void;
+  chooseOnboarding: (choice: Exclude<OnboardingChoice, null>) => void;
+  dismissOnboarding: () => void;
   boot: () => Promise<void>;
   setMode: (mode: Mode) => void;
   addFiles: (files: File[]) => Promise<void>;
@@ -61,8 +93,9 @@ export type JailState = {
   toggleButterflies: () => void;
   toggleSparkles: () => void;
   toggleFilter: () => void;
-  setAvatar: (dataUrl: string) => void;
+  setAvatar: (image: Blob) => Promise<void>;
   spam: (clipId: string, n?: number) => void;
+  followCreator: (creatorId: string) => void;
   beginView: (clipId: string) => void;
   endView: (clipId: string, watchMs: number, completed: boolean) => void;
   pushToast: (text: string) => void;
@@ -86,6 +119,7 @@ function toast(list: Toast[], text: string): Toast[] {
 
 type Saved = {
   meId?: string;
+  accountId?: string | null;
   name?: string;
   aura?: Aura;
   background?: Background;
@@ -106,7 +140,27 @@ type Saved = {
   clips?: ClipMeta[];
   avatar?: string | null;
   mode?: Mode;
+  scrollCount?: number;
+  onboardingDismissed?: boolean;
+  onboardingChoice?: OnboardingChoice;
+  petEnabled?: boolean;
+  petId?: string;
+  petName?: string;
+  petLevel?: number;
+  petXp?: number;
 };
+
+const GUEST_ID_RE = /^guest_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function createGuestId(): string {
+  return `guest_${crypto.randomUUID()}`;
+}
+
+function normalizeGuestId(value: unknown): string {
+  return typeof value === "string" && GUEST_ID_RE.test(value)
+    ? value
+    : createGuestId();
+}
 
 function loadSaved(): Saved | null {
   if (typeof localStorage === "undefined") return null;
@@ -124,6 +178,7 @@ function persist(s: JailState) {
   if (typeof localStorage === "undefined" || !s.ready) return;
   const data: Saved = {
     meId: s.meId,
+    accountId: s.accountId,
     name: s.name,
     aura: s.aura,
     background: s.background,
@@ -144,6 +199,14 @@ function persist(s: JailState) {
     clips: s.clips,
     avatar: s.avatar,
     mode: s.mode,
+    scrollCount: s.scrollCount,
+    onboardingDismissed: s.onboardingDismissed,
+    onboardingChoice: s.onboardingChoice,
+    petEnabled: s.petEnabled,
+    petId: s.petId,
+    petName: s.petName,
+    petLevel: s.petLevel,
+    petXp: s.petXp,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -160,16 +223,21 @@ function isVideo(file: File): boolean {
 function asClip(value: unknown): ClipMeta | null {
   if (!value || typeof value !== "object") return null;
   const c = value as Partial<ClipMeta>;
-  if (typeof c.id !== "string" || typeof c.createdAt !== "number" || typeof c.expiresAt !== "number") {
-    return null;
-  }
+  const createdAt = Number(c.createdAt);
+  const expiresAt = Number(c.expiresAt);
+  if (
+    typeof c.id !== "string" ||
+    !c.id ||
+    !Number.isFinite(createdAt) ||
+    !Number.isFinite(expiresAt)
+  ) return null;
   return {
     id: c.id,
     creatorId: typeof c.creatorId === "string" ? c.creatorId : "me",
     creatorName: typeof c.creatorName === "string" ? c.creatorName : "anya 🦋✨",
     channel: typeof c.channel === "string" ? c.channel : "TONIGHT",
-    createdAt: c.createdAt,
-    expiresAt: c.expiresAt,
+    createdAt,
+    expiresAt,
     hearts: Number(c.hearts) || 0,
     views: Number(c.views) || 0,
     watchMs: Number(c.watchMs) || 0,
@@ -177,6 +245,8 @@ function asClip(value: unknown): ClipMeta | null {
     quickSkips: Number(c.quickSkips) || 0,
     score: Number(c.score) || 0,
     buried: Boolean(c.buried),
+    videoUrl: typeof c.videoUrl === "string" ? c.videoUrl : undefined,
+    avatarUrl: typeof c.avatarUrl === "string" ? c.avatarUrl : undefined,
   };
 }
 
@@ -229,9 +299,51 @@ async function hydrateClips(
   }
 }
 
+
+async function refreshPublicClips(
+  set: (partial: Partial<JailState> | ((s: JailState) => Partial<JailState>)) => void,
+  get: () => JailState,
+): Promise<ClipMeta[]> {
+  try {
+    const response = await fetch("/api/clips", { cache: "no-store" });
+    if (!response.ok) return [];
+    const data = await response.json() as { clips?: Array<ClipMeta & { isMine?: boolean }> };
+    const state = get();
+    const remote = (data.clips ?? [])
+      .map((item) => asClip({
+        ...item,
+        creatorId: item.isMine || state.clips.some(
+          (localClip) => localClip.id === item.id && localClip.creatorId === state.meId,
+        ) ? state.meId : item.creatorId,
+      }))
+      .filter((clip): clip is ClipMeta => !!clip && !!clip.videoUrl);
+
+    set((current) => {
+      const ids = new Set(remote.map((clip) => clip.id));
+      const clips = [...remote, ...current.clips.filter((clip) => !ids.has(clip.id))]
+        .sort((a, b) => b.createdAt - a.createdAt);
+      const urls = { ...current.urls };
+      for (const clip of remote) urls[clip.id] = clip.videoUrl!;
+      return {
+        clips,
+        urls,
+        mode: clips.length && current.mode === "upload" ? "feed" : current.mode,
+      };
+    });
+    return remote;
+  } catch (error) {
+    console.error("[store] public feed refresh failed", error);
+    return [];
+  }
+}
+
 const seed: Omit<
   JailState,
   | "boot"
+  | "recordSwipe"
+  | "chooseOnboarding"
+  | "dismissOnboarding"
+  | "setAccountIdentity"
   | "setMode"
   | "addFiles"
   | "setName"
@@ -243,14 +355,21 @@ const seed: Omit<
   | "toggleFilter"
   | "setAvatar"
   | "spam"
+  | "followCreator"
   | "beginView"
   | "endView"
   | "pushToast"
   | "dismissToast"
+  | "setPetProfile"
+  | "awardPetXp"
+  | "reactPet"
+  | "dismissPetSession"
+  | "setPetMood"
 > = {
   ready: false,
-  mode: "upload",
+  mode: "feed",
   meId: "local",
+  accountId: null,
   name: "anya 🦋✨",
   aura: "pink",
   background: "galaxy",
@@ -274,6 +393,16 @@ const seed: Omit<
   avatar: null,
   toasts: [],
   hydrated: false,
+  scrollCount: 0,
+  onboardingDismissed: false,
+  onboardingChoice: null,
+  petEnabled: false,
+  petId: "microduck-classic",
+  petName: "Mochi",
+  petLevel: 1,
+  petXp: 0,
+  petMood: "idle",
+  petDismissed: false,
 };
 
 export const useJail = create<JailState>((set, get) => ({
@@ -283,9 +412,19 @@ export const useJail = create<JailState>((set, get) => ({
   boot: () => {
     if (get().hydrated) return Promise.resolve();
     const saved = loadSaved();
-    const meId = saved?.meId || (typeof crypto !== "undefined" ? crypto.randomUUID() : "local");
+    const savedAccountId = typeof saved?.accountId === "string" ? saved.accountId : null;
+    const previousMeId = saved?.meId;
+    const meId = savedAccountId || normalizeGuestId(previousMeId);
+    const legacyGuestId = !savedAccountId && typeof previousMeId === "string" && previousMeId !== meId
+      ? previousMeId
+      : null;
     const now = Date.now();
-    const parsed = (saved?.clips ?? []).map(asClip).filter((c): c is ClipMeta => !!c);
+    const parsed = (saved?.clips ?? [])
+      .map(asClip)
+      .filter((c): c is ClipMeta => !!c)
+      .map((clip) => legacyGuestId && clip.creatorId === legacyGuestId
+        ? { ...clip, creatorId: meId }
+        : clip);
     const expired = parsed.filter((c) => c.expiresAt <= now);
     const fresh = parsed.filter((c) => c.expiresAt > now);
     for (const clip of expired) void deleteBlob(clip.id).catch(() => undefined);
@@ -296,7 +435,7 @@ export const useJail = create<JailState>((set, get) => ({
       const queen = electPatch(clips, meId, Boolean(saved?.isQueen), Number(saved?.queenCount) || 0);
       const mode: Mode =
         clips.length === 0
-          ? "upload"
+          ? "feed"
           : extra.length
             ? current.mode
             : saved?.mode === "upload"
@@ -306,6 +445,7 @@ export const useJail = create<JailState>((set, get) => ({
         hydrated: true,
         ready: true,
         meId,
+        accountId: typeof saved?.accountId === "string" ? saved.accountId : null,
         name: clampName(saved?.name || current.name) || "anya 🦋✨",
         aura: saved?.aura === "gold" || saved?.aura === "blue" || saved?.aura === "pink" ? saved.aura : current.aura,
         background:
@@ -332,64 +472,199 @@ export const useJail = create<JailState>((set, get) => ({
         avatar: typeof saved?.avatar === "string" ? saved.avatar : current.avatar,
         toasts: current.toasts,
         mode,
+        scrollCount: Math.max(0, Number(saved?.scrollCount) || 0),
+        onboardingDismissed: Boolean(saved?.onboardingDismissed),
+        onboardingChoice:
+          saved?.onboardingChoice === "creator" || saved?.onboardingChoice === "discoverer"
+            ? saved.onboardingChoice
+            : null,
+        petEnabled: Boolean(saved?.petEnabled),
+        petId: typeof saved?.petId === "string" ? saved.petId : "microduck-classic",
+        petName: typeof saved?.petName === "string" ? saved.petName : "Mochi",
+        petLevel: Math.max(1, Number(saved?.petLevel) || 1),
+        petXp: Math.max(0, Number(saved?.petXp) || 0),
+        petDismissed: (() => {
+          try { return sessionStorage.getItem("jailbreak.microduck-dismissed") === "1"; }
+          catch { return false; }
+        })(),
       };
     });
 
-    const ids = fresh.map((c) => c.id);
+    const ids = fresh.filter((c) => !c.videoUrl).map((c) => c.id);
     if (ids.length) void hydrateClips(ids, set, get);
+    void refreshPublicClips(set, get);
     return Promise.resolve();
   },
 
   setMode: (mode) => set({ mode }),
 
+  setPetProfile: (profile) => set((s) => ({
+    petEnabled: profile.petEnabled ?? s.petEnabled,
+    petId: profile.petId ?? s.petId,
+    petName: profile.petName ?? s.petName,
+    petLevel: Math.max(1, profile.petLevel ?? s.petLevel),
+    petXp: Math.max(0, profile.petXp ?? s.petXp),
+  })),
+
+  awardPetXp: (amount) => set((s) => {
+    if (!s.petEnabled || !Number.isFinite(amount) || amount <= 0) return s;
+    const petXp = s.petXp + Math.min(100, Math.floor(amount));
+    return { petXp, petLevel: Math.max(s.petLevel, Math.floor(petXp / 100) + 1) };
+  }),
+
+  reactPet: (mood) => set({ petMood: mood }),
+
+  setPetMood: (mood) => set({ petMood: mood }),
+
+  dismissPetSession: () => {
+    try { sessionStorage.setItem("jailbreak.microduck-dismissed", "1"); } catch {}
+    set({ petDismissed: true });
+  },
+  setAccountIdentity: (userId, displayName) =>
+    set((s) => {
+      if (userId) {
+        if (s.accountId === userId && s.meId === userId) return s;
+        return {
+          accountId: userId,
+          meId: userId,
+          name: clampName(displayName || s.name) || s.name,
+          avatar: s.accountId === userId ? s.avatar : null,
+        };
+      }
+      if (!s.accountId) return s;
+      return {
+        accountId: null,
+        meId: createGuestId(),
+        avatar: null,
+      };
+    }),
+  recordSwipe: () => set((s) => {
+    const petXp = s.petXp + (s.petEnabled ? 1 : 0);
+    return {
+      scrollCount: s.scrollCount + 1,
+      ...(s.petEnabled ? { petXp, petLevel: Math.max(s.petLevel, Math.floor(petXp / 100) + 1) } : {}),
+    };
+  }),
+  chooseOnboarding: (choice) => set({ onboardingChoice: choice }),
+  dismissOnboarding: () => set({ onboardingDismissed: true }),
+
   addFiles: async (files) => {
+    if (!get().accountId) {
+      get().pushToast("Create an account before posting videos");
+      return;
+    }
     const videos = files.filter(isVideo);
     if (!videos.length) {
       get().pushToast("pick a video from your camera roll");
       return;
     }
-    const ok = videos.filter((file) => file.size <= MAX_BYTES);
-    if (ok.length !== videos.length) get().pushToast("skipped one over 150MB — only 7 seconds play anyway");
+
+    const ok = videos.filter((file) => file.size > 0 && file.size <= MAX_BYTES);
+    if (ok.length !== videos.length) {
+      get().pushToast("skipped an empty video or one over 150MB");
+    }
     if (!ok.length) return;
+
+    // Resolve the server-owned identity before creating upload metadata.
+    let uploadIdentity: { creatorId: string; authenticated: boolean };
+    try {
+      const response = await fetch("/api/guest-identity", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+
+      if (!response.ok) {
+        throw new Error(`Identity service returned ${response.status}`);
+      }
+
+      const result = await response.json() as {
+        creatorId?: unknown;
+        authenticated?: unknown;
+      };
+
+      if (
+        typeof result.creatorId !== "string" ||
+        typeof result.authenticated !== "boolean"
+      ) {
+        throw new Error("Identity service returned invalid data");
+      }
+
+      uploadIdentity = {
+        creatorId: result.creatorId,
+        authenticated: result.authenticated,
+      };
+    } catch {
+      get().pushToast("couldn't verify your upload identity — try again");
+      return;
+    }
+
+    set({
+      meId: uploadIdentity.creatorId,
+      accountId: uploadIdentity.authenticated
+        ? uploadIdentity.creatorId
+        : null,
+    });
 
     const s0 = get();
     const channel = channelNow();
     const made: ClipMeta[] = [];
     const urls = { ...s0.urls };
+
     for (const file of ok) {
       const id = crypto.randomUUID();
       const now = Date.now();
-      const clip: ClipMeta = {
-        id,
-        creatorId: s0.meId,
-        creatorName: s0.name,
-        channel,
-        createdAt: now,
-        expiresAt: now + DAY_MS,
-        hearts: 0,
-        views: 0,
-        watchMs: 0,
-        completions: 0,
-        quickSkips: 0,
-        score: 0.2,
-        buried: false,
-      };
+
       try {
-        await putBlob(id, file);
-      } catch {
-        get().pushToast("kept in this tab only — storage blinked");
+        const blob = await upload(`clips/${id}`, file, {
+          access: "public",
+          handleUploadUrl: "/api/blob-upload",
+          multipart: true,
+          contentType: file.type || "video/mp4",
+          clientPayload: JSON.stringify({
+            id,
+            creatorId: s0.meId,
+            creatorName: s0.name,
+            channel,
+            byteSize: file.size,
+          }),
+        });
+
+        const clip: ClipMeta = {
+          id,
+          creatorId: s0.meId,
+          creatorName: s0.name,
+          channel,
+          createdAt: now,
+          expiresAt: now + DAY_MS,
+          hearts: 0,
+          views: 0,
+          watchMs: 0,
+          completions: 0,
+          quickSkips: 0,
+          score: 0.2,
+          buried: false,
+          videoUrl: blob.url,
+        };
+
+        urls[id] = blob.url;
+        made.push(clip);
+      } catch (error) {
+        console.error("[store] video upload failed", error);
+        get().pushToast("upload failed — check your connection and try again");
       }
-      const prev = urls[id];
-      if (prev) URL.revokeObjectURL(prev);
-      urls[id] = URL.createObjectURL(file);
-      made.push(clip);
     }
 
-    set((s) => {
-      let toasts = s.toasts;
-      let treats = s.treats;
-      let postedDay = s.postedDay;
+    if (!made.length) return;
+
+    set((state) => {
+      let toasts = state.toasts;
+      let treats = state.treats;
+      let postedDay = state.postedDay;
       const day = todayKey();
+
       if (postedDay !== day && treats < 3) {
         treats += 1;
         postedDay = day;
@@ -397,16 +672,26 @@ export const useJail = create<JailState>((set, get) => ({
       } else if (postedDay !== day) {
         postedDay = day;
       }
-      const unlocked = withUnlock(treats, s.moneyGun, s.filterUnlocked, s.filterOn, toasts);
-      const clips = [...made, ...s.clips];
-      const queen = electPatch(clips, s.meId, s.isQueen, s.queenCount);
+
+      const unlocked = withUnlock(
+        treats, state.moneyGun, state.filterUnlocked, state.filterOn, toasts,
+      );
+      const clips = [...made, ...state.clips];
+      const queen = electPatch(clips, state.meId, state.isQueen, state.queenCount);
       let nextToasts = unlocked.toasts;
-      if (queen.queenCount > s.queenCount) {
+
+      if (queen.queenCount > state.queenCount) {
         nextToasts = toast(nextToasts, `you're queen of ${channel.toLowerCase()}`);
       }
+
+      const petXp = state.petXp + (state.petEnabled ? 25 : 0);
       return {
         clips,
-        urls,
+        petXp,
+        petLevel: Math.max(state.petLevel, Math.floor(petXp / 100) + 1),
+        petMood: state.petEnabled ? "celebrate" as const : state.petMood,
+        urls: { ...state.urls, ...urls },
+        mode: "feed" as Mode,
         treats,
         postedDay,
         toasts: nextToasts,
@@ -416,6 +701,18 @@ export const useJail = create<JailState>((set, get) => ({
         ...queen,
       };
     });
+
+    // Wait for the server callback to register the uploaded clips.
+    const uploadedIds = new Set(made.map((clip) => clip.id));
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const synced = await refreshPublicClips(set, get);
+      if ([...uploadedIds].every((id) => synced.some((clip) => clip.id === id))) {
+        break;
+      }
+      if (attempt < 9) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    }
   },
 
   setName: (name) => set({ name: clampName(name) }),
@@ -435,22 +732,38 @@ export const useJail = create<JailState>((set, get) => ({
       if (!s.filterUnlocked) return s;
       return { filterOn: !s.filterOn };
     }),
-  setAvatar: (dataUrl) => set({ avatar: dataUrl }),
+  setAvatar: async (image) => {
+    const current = get();
+
+    if (!current.accountId) {
+      throw new Error("Sign in to save a profile photo");
+    }
+
+    if (!image.size || image.size > 2 * 1024 * 1024) {
+      throw new Error("Profile photo must be under 2 MB");
+    }
+
+    const blob = await upload(`avatars/${current.accountId}`, image, {
+      access: "public",
+      handleUploadUrl: "/api/avatar-upload",
+      multipart: false,
+      contentType: "image/jpeg",
+      clientPayload: JSON.stringify({
+        creatorId: current.accountId,
+        creatorName: current.name,
+        byteSize: image.size,
+      }),
+    });
+
+    set({ avatar: blob.url });
+  },
 
   spam: (clipId, n = 1) =>
     set((s) => {
       const clip = s.clips.find((c) => c.id === clipId);
       if (!clip || n <= 0) return s;
       const heartsSent = { ...s.heartsSent, [clip.creatorId]: (s.heartsSent[clip.creatorId] ?? 0) + n };
-      const follows = new Set(s.follows);
-      let crowd = s.crowd;
       let toasts = s.toasts;
-      if (heartsSent[clip.creatorId] >= 10 && !follows.has(clip.creatorId)) {
-        follows.add(clip.creatorId);
-        crowd += 1;
-        const label = creatorLabel(s, clip);
-        toasts = toast(toasts, label.includes("🦋") ? `Following ${label}` : `Following ${label} 🦋`);
-      }
       let treats = s.treats;
       let heartsSinceTreat = s.heartsSinceTreat + n;
       while (heartsSinceTreat >= 50 && treats < 3) {
@@ -470,14 +783,28 @@ export const useJail = create<JailState>((set, get) => ({
         totalHearts: s.totalHearts + n,
         heartsSinceTreat,
         treats,
-        crowd,
-        follows: [...follows],
         heartsSent,
         toasts: nextToasts,
         moneyGun: unlocked.moneyGun,
         filterUnlocked: unlocked.filterUnlocked,
         filterOn: unlocked.filterOn,
         ...queen,
+      };
+    }),
+
+  followCreator: (creatorId) =>
+    set((s) => {
+      if (!s.accountId || !creatorId || creatorId === s.meId || s.follows.includes(creatorId)) return s;
+      const clip = s.clips.find((item) => item.creatorId === creatorId);
+      const label = clip ? creatorLabel(s, clip) : "creator";
+      const petXp = s.petXp + (s.petEnabled ? 10 : 0);
+      return {
+        follows: [...s.follows, creatorId],
+        petXp,
+        petLevel: Math.max(s.petLevel, Math.floor(petXp / 100) + 1),
+        petMood: s.petEnabled ? "curious" as const : s.petMood,
+        crowd: s.crowd + 1,
+        toasts: toast(s.toasts, `Following ${label} 🦋`),
       };
     }),
 

@@ -1,0 +1,245 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { getSql } from "@/lib/db";
+import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
+import { getSessionUser } from "@/lib/auth/verify.server";
+
+const PETS = new Set([
+  "microduck-classic",
+  "microduck-cloud",
+  "microduck-shadow",
+  "microduck-neon",
+  "puppy-miya",
+  "kitten-kita",
+]);
+const OUTFITS = new Set([
+  "street-black",
+  "cloud-runner",
+  "neon-night",
+  "royal-glow",
+]);
+const AURAS = new Set(["pink", "gold", "blue"]);
+const BACKGROUNDS = new Set(["galaxy", "clouds", "neon"]);
+
+function cleanText(value: unknown, fallback: string, max: number) {
+  return typeof value === "string"
+    ? value.trim().replace(/[<>]/g, "").slice(0, max) || fallback
+    : fallback;
+}
+
+function generatedHandle(userId: string) {
+  const suffix = userId.toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8);
+  return `member_${suffix.padStart(8, "0")}`;
+}
+
+export const Route = createFileRoute("/api/profile")({
+  server: {
+    handlers: {
+      GET: async () => {
+        try {
+          const user = await getSessionUser();
+          if (!user) {
+            return Response.json(
+              { error: "Sign in to load your profile" },
+              { status: 401 },
+            );
+          }
+
+          const sql = await getSql();
+          const rows = await sql.query(
+            `SELECT
+              user_id AS "userId",
+              handle,
+              display_name AS "displayName",
+              role,
+              pet_enabled AS "petEnabled",
+              pet_id AS "petId",
+              pet_name AS "petName",
+              pet_level AS "petLevel",
+              pet_xp AS "petXp",
+              outfit_id AS "outfitId",
+              aura,
+              background,
+              butterflies,
+              sparkles,
+              name_drop AS "nameDrop"
+             FROM jailbreak_user_profiles
+             WHERE user_id = $1
+             LIMIT 1`,
+            [user.id],
+          );
+
+          return Response.json(
+            { profile: rows[0] ?? null },
+            { headers: { "Cache-Control": "private, no-store" } },
+          );
+        } catch (error) {
+          console.error("[api/profile] GET failed", error);
+          return Response.json(
+            { error: "Could not load profile" },
+            { status: 500 },
+          );
+        }
+      },
+
+      POST: async ({ request }) => {
+        try {
+          assertSameSiteRequest();
+          const user = await getSessionUser();
+          if (!user) {
+            return Response.json(
+              { error: "Sign in to save your profile" },
+              { status: 401 },
+            );
+          }
+
+          const body = await request.json() as Record<string, unknown>;
+          const displayName = cleanText(
+            body.displayName,
+            user.name || "Jailbreak member",
+            32,
+          );
+          const role = body.role === "creator" ? "creator" : "discoverer";
+          const petEnabled = body.petEnabled !== false;
+          const petId = PETS.has(String(body.petId))
+            ? String(body.petId)
+            : "microduck-classic";
+
+          const defaultPetName =
+            petId === "puppy-miya" ? "Miya" :
+            petId === "kitten-kita" ? "Kita" :
+            petId === "microduck-cloud" ? "Cloud" :
+            petId === "microduck-shadow" ? "Shadow" :
+            petId === "microduck-neon" ? "Voltage" : "Microduck";
+
+          const petName = cleanText(body.petName, defaultPetName, 18);
+          const petLevel = Math.max(
+            1,
+            Math.min(999, Math.floor(Number(body.petLevel) || 1)),
+          );
+          const petXp = Math.max(
+            0,
+            Math.min(999999, Math.floor(Number(body.petXp) || 0)),
+          );
+          const outfitId = OUTFITS.has(String(body.outfitId))
+            ? String(body.outfitId)
+            : "street-black";
+          const aura = AURAS.has(String(body.aura))
+            ? String(body.aura)
+            : "pink";
+          const background = BACKGROUNDS.has(String(body.background))
+            ? String(body.background)
+            : "galaxy";
+          const butterflies = body.butterflies !== false;
+          const sparkles = body.sparkles !== false;
+          const nameDrop = cleanText(body.nameDrop, "", 80);
+          const sql = await getSql();
+
+          const existing = await sql.query(
+            `SELECT handle FROM jailbreak_user_profiles
+             WHERE user_id = $1 LIMIT 1`,
+            [user.id],
+          );
+
+          const suppliedHandle =
+            typeof body.handle === "string" && body.handle.trim()
+              ? body.handle.trim().toLowerCase()
+              : null;
+
+          const existingHandle =
+            typeof existing[0]?.handle === "string"
+              ? existing[0].handle
+              : null;
+          const handle = suppliedHandle ||
+            existingHandle ||
+            generatedHandle(user.id);
+
+          if (!/^[a-z0-9_]{3,20}$/.test(handle)) {
+            return Response.json(
+              {
+                error:
+                  "Handle must be 3–20 characters using only letters, numbers, and underscores.",
+              },
+              { status: 400 },
+            );
+          }
+
+          const collision = await sql.query(
+            `SELECT user_id FROM jailbreak_user_profiles
+             WHERE LOWER(handle) = LOWER($1) AND user_id <> $2
+             LIMIT 1`,
+            [handle, user.id],
+          );
+
+          if (collision.length) {
+            return Response.json(
+              { error: "That handle is already taken. Try another one." },
+              { status: 409 },
+            );
+          }
+
+          const now = Date.now();
+
+          await sql.query(
+            `INSERT INTO jailbreak_user_profiles (
+              user_id, handle, display_name, role, pet_enabled, pet_id,
+              pet_name, pet_level, pet_xp, outfit_id, aura, background,
+              butterflies, sparkles, name_drop, created_at, updated_at
+            )
+            VALUES (
+              $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16
+            )
+            ON CONFLICT (user_id) DO UPDATE SET
+              handle = EXCLUDED.handle,
+              display_name = EXCLUDED.display_name,
+              role = EXCLUDED.role,
+              pet_enabled = EXCLUDED.pet_enabled,
+              pet_id = EXCLUDED.pet_id,
+              pet_name = EXCLUDED.pet_name,
+              pet_level = EXCLUDED.pet_level,
+              pet_xp = EXCLUDED.pet_xp,
+              outfit_id = EXCLUDED.outfit_id,
+              aura = EXCLUDED.aura,
+              background = EXCLUDED.background,
+              butterflies = EXCLUDED.butterflies,
+              sparkles = EXCLUDED.sparkles,
+              name_drop = EXCLUDED.name_drop,
+              updated_at = EXCLUDED.updated_at`,
+            [
+              user.id, handle, displayName, role, petEnabled, petId,
+              petName, petLevel, petXp, outfitId, aura, background,
+              butterflies, sparkles, nameDrop, now,
+            ],
+          );
+
+          return Response.json(
+            { ok: true, userId: user.id, handle },
+            { headers: { "Cache-Control": "private, no-store" } },
+          );
+        } catch (error) {
+          const message = error instanceof Error
+            ? error.message
+            : "Profile save failed";
+          const isUniqueConflict =
+            message.toLowerCase().includes("unique") ||
+            message.toLowerCase().includes("duplicate");
+
+          const status = message.includes("cross-site")
+            ? 403
+            : isUniqueConflict
+              ? 409
+              : 500;
+
+          console.error("[api/profile] POST failed", message);
+          return Response.json(
+            {
+              error: isUniqueConflict
+                ? "That handle is already taken. Try another one."
+                : message,
+            },
+            { status },
+          );
+        }
+      },
+    },
+  },
+});

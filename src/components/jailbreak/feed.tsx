@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import { fmt } from "@/lib/algo";
+import { authEnabled } from "@/lib/auth/client";
+import { SignInButtons } from "@/lib/auth/gates";
 import { useJail } from "@/lib/store";
 import { AuraOrb, Overlays, ProfileSheet } from "@/components/jailbreak/profile";
 
@@ -30,22 +32,24 @@ export function Feed() {
   const urls = useJail((s) => s.urls);
   const name = useJail((s) => s.name);
   const meId = useJail((s) => s.meId);
+  const accountId = useJail((s) => s.accountId);
   const follows = useJail((s) => s.follows);
-  const queenCount = useJail((s) => s.queenCount);
   const isQueen = useJail((s) => s.isQueen);
   const totalHearts = useJail((s) => s.totalHearts);
-  const treats = useJail((s) => s.treats);
   const butterflies = useJail((s) => s.butterflies);
   const sparkles = useJail((s) => s.sparkles);
   const filterOn = useJail((s) => s.filterOn);
   const heartsSent = useJail((s) => s.heartsSent);
+  const scrollCount = useJail((s) => s.scrollCount);
+  const onboardingDismissed = useJail((s) => s.onboardingDismissed);
+  const onboardingChoice = useJail((s) => s.onboardingChoice);
 
   const now = Date.now();
   const playable = clips.filter((c) => !c.buried && c.expiresAt > now && urls[c.id]);
   const archive = clips.filter((c) => c.expiresAt > now);
   const membership = playable.map((c) => c.id).join("|");
   const rankedIds = useMemo(() => {
-    return [...playable].sort((a, b) => b.score - a.score || b.createdAt - a.createdAt).map((c) => c.id);
+    return [...playable].sort((a, b) => b.createdAt - a.createdAt || b.score - a.score).map((c) => c.id);
     // Reshuffle only when the set of loops changes, not on every heart.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [membership]);
@@ -65,7 +69,7 @@ export function Feed() {
 
   const clip = visible[index];
   const followed = clip ? follows.includes(clip.creatorId) : false;
-  const displayName = clip ? (clip.creatorId === meId ? name : clip.creatorName) : name;
+  const displayName = clip ? clip.creatorName : name;
 
   const stageRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -137,11 +141,45 @@ export function Feed() {
     moneyTimer.current = null;
   }
 
+  function likeClip(id: string, amount = 1) {
+    const beforeState = useJail.getState();
+    const clip = beforeState.clips.find((item) => item.id === id);
+    if (!clip) return;
+    const creatorId = clip.creatorId;
+    const before = beforeState.heartsSent[creatorId] ?? 0;
+    beforeState.spam(id, amount);
+    const afterState = useJail.getState();
+    const after = afterState.heartsSent[creatorId] ?? 0;
+
+    if (before < 10 && after >= 10 && creatorId !== afterState.meId &&
+        !afterState.follows.includes(creatorId)) {
+      if (afterState.accountId) {
+        afterState.followCreator(creatorId);
+      } else {
+        try {
+          window.sessionStorage.setItem("jailbreak.pending-follow", creatorId);
+        } catch {}
+        setProfile(true);
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (!accountId) return;
+    try {
+      const pending = window.sessionStorage.getItem("jailbreak.pending-follow");
+      if (!pending) return;
+      window.sessionStorage.removeItem("jailbreak.pending-follow");
+      useJail.getState().followCreator(pending);
+    } catch {}
+  }, [accountId]);
+
   function pump() {
     const id = clipIdRef.current;
     if (!id) return;
     gesture.current.held = true;
-    useJail.getState().spam(id, 1);
+    useJail.getState().reactPet("excited");
+    likeClip(id, 1);
     const red = useJail.getState().follows.includes(creatorRef.current);
     spawnHeart(pointRef.current.x, pointRef.current.y, red);
     if (useJail.getState().moneyGun && pointers.current.size >= 2) burstMoney(2);
@@ -160,13 +198,13 @@ export function Feed() {
     if (moneyTimer.current) return;
     burstMoney(10);
     const id = clipIdRef.current;
-    if (id) useJail.getState().spam(id, 1);
+    if (id) likeClip(id, 1);
     spawnHeart(pointRef.current.x, pointRef.current.y, true);
     moneyTimer.current = window.setInterval(() => {
       burstMoney(4);
       const id = clipIdRef.current;
       if (!id) return;
-      useJail.getState().spam(id, 1);
+      likeClip(id, 1);
       spawnHeart(pointRef.current.x, pointRef.current.y, true);
       buzz(10);
     }, 200);
@@ -181,6 +219,7 @@ export function Feed() {
     }
     const id = list[next]?.id;
     if (!id) return;
+    if (dir === 1) useJail.getState().recordSwipe();
     setActiveId(id);
     setGlitchId(id);
     window.setTimeout(() => setGlitchId((current) => (current === id ? null : current)), 340);
@@ -262,7 +301,7 @@ export function Feed() {
     else if (axis === "y" && dy > 68) go(-1);
     else if (axis === "x" && dx < -80) setProfile(true);
     else if (!held && !moved && dt < 480 && clipIdRef.current) {
-      useJail.getState().spam(clipIdRef.current, 1);
+      likeClip(clipIdRef.current, 1);
       const red = useJail.getState().follows.includes(creatorRef.current);
       spawnHeart(pointRef.current.x, pointRef.current.y, red);
       buzz(10);
@@ -302,7 +341,6 @@ export function Feed() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // go reads refs; listener stays for the life of the feed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -312,11 +350,12 @@ export function Feed() {
     };
   }, [clip?.id]);
 
+  const clipId = clip?.id;
   useEffect(() => {
-    if (!clip) return;
+    if (!clipId) return;
     completedRef.current = false;
     const started = performance.now();
-    const id = clip.id;
+    const id = clipId;
     useJail.getState().beginView(id);
     const video = vidRef.current;
     if (video) {
@@ -327,7 +366,7 @@ export function Feed() {
       const ms = performance.now() - started;
       useJail.getState().endView(id, ms, completedRef.current || ms >= 6200);
     };
-  }, [clip?.id]);
+  }, [clipId]);
 
   useEffect(() => {
     return () => {
@@ -426,17 +465,7 @@ export function Feed() {
 
       <div className={ui || profile ? "chrome" : "chrome dim"}>
         <div className="chrome-top">
-          <div className="pill treats" aria-label={`${treats} of 3 treats`}>
-            <span aria-hidden>🐱</span>
-            {[0, 1, 2].map((i) => (
-              <span key={i} className={i < treats ? "fish on" : "fish"} aria-hidden>
-                🐟
-              </span>
-            ))}
-          </div>
           <div className="pill top-stats" data-hearts={clip.hearts} data-total={totalHearts}>
-            <span>👑 queen x{queenCount}</span>
-            <span className="sep" aria-hidden />
             <span className={followed ? "followed" : undefined}>
               {followed ? "❤️" : "💗"} <b key={clip.hearts} className="bump">{fmt(clip.hearts)}</b>
             </span>
@@ -468,6 +497,8 @@ export function Feed() {
             meter={followed ? 1 : Math.min((heartsSent[clip.creatorId] ?? 0) / 10, 1)}
             hot={followed}
             label="Open profile"
+            avatarUrl={clip.avatarUrl ?? null}
+            displayName={displayName}
             onPress={() => setProfile(true)}
           />
           <small>{followed ? "♥ FOLLOWING" : "PROFILE"}</small>
@@ -499,6 +530,68 @@ export function Feed() {
           💸
         </span>
       ))}
+
+      {scrollCount >= 20 && !onboardingDismissed ? (
+        <aside className="onboarding-card" aria-label="Your Jailbreak experience">
+          <button
+            className="onboarding-close"
+            type="button"
+            aria-label="Dismiss invitation"
+            onClick={() => useJail.getState().dismissOnboarding()}
+          >
+            ×
+          </button>
+          <p className="onboarding-eyebrow">YOUR JAILBREAK</p>
+          <h2>I'm comfortable with...</h2>
+          <p className="onboarding-copy">
+            How do you want to experience Jailbreak? You can change your mind anytime.
+          </p>
+          <div className="onboarding-choices">
+            <button
+              type="button"
+              className={onboardingChoice === "creator" ? "onboarding-choice selected" : "onboarding-choice"}
+              aria-pressed={onboardingChoice === "creator"}
+              onClick={() => useJail.getState().chooseOnboarding("creator")}
+            >
+              <span>✨</span>
+              <b>Being an influencer and posting content.</b>
+              <small>Build a profile and make this space yours.</small>
+            </button>
+            <button
+              type="button"
+              className={onboardingChoice === "discoverer" ? "onboarding-choice selected" : "onboarding-choice"}
+              aria-pressed={onboardingChoice === "discoverer"}
+              onClick={() => {
+                useJail.getState().chooseOnboarding("discoverer");
+                useJail.getState().dismissOnboarding();
+              }}
+            >
+              <span>🌀</span>
+              <b>Being a certified doom scroller and discovering new content.</b>
+              <small>No pressure to post. Keep discovering.</small>
+            </button>
+          </div>
+          {onboardingChoice === "creator" ? (
+            <div className="onboarding-signin">
+              <p>Ready to claim your creator space?</p>
+              {authEnabled ? (
+                <SignInButtons />
+              ) : (
+                <p className="onboarding-note">
+                  Creator account setup isn't enabled in this build. Keep exploring for now.
+                </p>
+              )}
+            </div>
+          ) : null}
+          <button
+            type="button"
+            className="onboarding-continue"
+            onClick={() => useJail.getState().dismissOnboarding()}
+          >
+            Not ready? That's okay. Keep exploring.
+          </button>
+        </aside>
+      ) : null}
 
       <ProfileSheet
         open={profile}

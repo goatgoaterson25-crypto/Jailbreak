@@ -3,6 +3,8 @@ import { useRef } from "react";
 import { X } from "lucide-react";
 import { channelNow, fmt, initialOf, type Aura, type Background } from "@/lib/algo";
 import { useJail, type ClipMeta } from "@/lib/store";
+import { ProfileAccountHub } from "./profile-account-hub";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 const CHIPS = ["🦋", "✨", "💅", "🌙", "🌸"];
 const BACKGROUNDS: Background[] = ["galaxy", "clouds", "neon"];
@@ -37,6 +39,8 @@ export function AuraOrb({
   meter,
   hot,
   onPress,
+  avatarUrl,
+  displayName,
 }: {
   size: "sm" | "lg";
   queen: boolean;
@@ -44,12 +48,16 @@ export function AuraOrb({
   meter?: number;
   hot?: boolean;
   onPress?: () => void;
+  avatarUrl?: string | null;
+  displayName?: string;
 }) {
   const aura = useJail((s) => s.aura);
-  const avatar = useJail((s) => s.avatar);
+  const ownAvatar = useJail((s) => s.avatar);
   const name = useJail((s) => s.name);
   const setAvatar = useJail((s) => s.setAvatar);
-  const face = avatar ? <img src={avatar} alt="" /> : initialOf(name);
+  const pushToast = useJail((s) => s.pushToast);
+  const avatar = avatarUrl === undefined ? ownAvatar : avatarUrl;
+  const face = avatar ? <img src={avatar} alt="" /> : initialOf(displayName ?? name);
   const ring =
     typeof meter === "number" ? (
       <svg className={hot ? "meter hot" : "meter"} viewBox="0 0 60 60" aria-hidden>
@@ -111,10 +119,12 @@ export function AuraOrb({
           e.target.value = "";
           if (!file) return;
           void shrinkAvatar(file)
-            .then((url) => {
-              if (url) setAvatar(url);
-            })
-            .catch(() => undefined);
+            .then((image) => setAvatar(image))
+            .then(() => pushToast("Profile photo updated"))
+            .catch((error) => {
+              console.error("[profile] avatar upload failed", error);
+              pushToast(error instanceof Error ? error.message : "Photo upload failed");
+            });
         }}
       />
       {body}
@@ -122,17 +132,79 @@ export function AuraOrb({
   );
 }
 
-async function shrinkAvatar(file: File): Promise<string> {
-  const bmp = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
-  const side = Math.min(bmp.width, bmp.height);
-  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256);
-  bmp.close();
-  return canvas.toDataURL("image/jpeg", 0.82);
+async function shrinkAvatar(file: File): Promise<Blob> {
+  if (!file.size) throw new Error("The selected photo is empty");
+  if (file.size > 20 * 1024 * 1024) {
+    throw new Error("Choose a photo smaller than 20 MB");
+  }
+
+  let source: CanvasImageSource;
+  let width = 0;
+  let height = 0;
+  let bitmap: ImageBitmap | null = null;
+  let objectUrl: string | null = null;
+
+  try {
+    try {
+      bitmap = await createImageBitmap(file);
+      source = bitmap;
+      width = bitmap.width;
+      height = bitmap.height;
+    } catch {
+      // Android browsers can reject some picker images in createImageBitmap.
+      objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = objectUrl;
+
+      try {
+        await img.decode();
+      } catch {
+        throw new Error(
+          "This photo format cannot be decoded by your browser. Open it in your gallery and save or export it as JPG, then try again."
+        );
+      }
+
+      source = img;
+      width = img.naturalWidth;
+      height = img.naturalHeight;
+    }
+
+    if (!width || !height) {
+      throw new Error("The selected photo has invalid dimensions");
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not process this photo");
+
+    const side = Math.min(width, height);
+    ctx.drawImage(
+      source,
+      (width - side) / 2,
+      (height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      256,
+      256,
+    );
+
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => blob
+          ? resolve(blob)
+          : reject(new Error("Could not convert this photo to JPEG")),
+        "image/jpeg",
+        0.82,
+      );
+    });
+  } finally {
+    bitmap?.close();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
 }
 
 export function ProfileSheet({
@@ -148,6 +220,7 @@ export function ProfileSheet({
   onAdd: () => void;
   onJump: (id: string) => void;
 }) {
+  const { user, isPending } = useCurrentUserState();
   const name = useJail((s) => s.name);
   const setName = useJail((s) => s.setName);
   const addEmoji = useJail((s) => s.addEmoji);
@@ -202,6 +275,35 @@ export function ProfileSheet({
     if (axis === "x" && dx > 80) onClose();
   }
 
+  if (isPending) {
+    return (
+      <div className={open ? "sheet open" : "sheet"} aria-hidden={!open}>
+        <div className="sheet-scroll">
+          <div className="sheet-bar"><span className="pill">Your account</span></div>
+          <section className="card jb-account"><p>Checking your account…</p></section>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className={open ? "sheet open" : "sheet"} aria-hidden={!open}>
+        <div className={`mesh mesh-${background}`} aria-hidden>
+          <span className="blob b1" /><span className="blob b2" />
+        </div>
+        <div className="sheet-scroll">
+          <div className="sheet-bar">
+            <span className="pill">Your Jailbreak starts here</span>
+            <button className="icon-btn" type="button" aria-label="Close profile" onClick={onClose}><X size={18} /></button>
+          </div>
+          <ProfileAccountHub />
+          <button className="ghost" type="button" onClick={onClose}>Keep exploring</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={open ? "sheet open" : "sheet"}
@@ -252,6 +354,8 @@ export function ProfileSheet({
             <span className="pill">👑 x{queenCount}</span>
           </div>
         </div>
+
+        <ProfileAccountHub />
 
         <section className="card">
           <h3>

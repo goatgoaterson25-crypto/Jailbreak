@@ -2,8 +2,11 @@ import { useState } from "react";
 import { Upload } from "lucide-react";
 import { channelNow, fmt } from "@/lib/algo";
 import { useJail } from "@/lib/store";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { ProfileAccountHub } from "./profile-account-hub";
 
 export function UploadView() {
+  const { user, isPending } = useCurrentUserState();
   const clips = useJail((s) => s.clips);
   const urls = useJail((s) => s.urls);
   const totalHearts = useJail((s) => s.totalHearts);
@@ -14,6 +17,20 @@ export function UploadView() {
   const channel = channelNow();
   const ready = clips.length > 0 && !busy;
   const first = totalHearts === 0;
+
+  if (isPending) {
+    return <section className="upload"><p>Checking your account…</p></section>;
+  }
+  if (!user) {
+    return (
+      <section className="upload">
+        <h1 className="headline">Your creator era starts with an account.</h1>
+        <p className="dek">Browsing and liking stay free. Create an account to post videos.</p>
+        <ProfileAccountHub />
+        <button className="ghost" type="button" onClick={() => setMode("feed")}>Back to scrolling</button>
+      </section>
+    );
+  }
 
   async function onFiles(list: FileList | null) {
     const files = Array.from(list ?? []);
@@ -62,7 +79,7 @@ export function UploadView() {
           }}
         />
         <Upload size={18} aria-hidden />
-        <span>{busy ? "Reading video…" : "Upload videos from phone"}</span>
+        <span>{busy ? "Uploading video…" : "Upload videos from phone"}</span>
       </div>
 
       <p className="grid-label">Preview grid · {clips.length} in memory</p>
@@ -100,8 +117,7 @@ export function UploadView() {
       </button>
 
       <p className="tip">
-        Tip: open in Safari, Add to Home Screen for the app feel. Only the first 7 seconds loop. Nothing is
-        uploaded — these stay on this device until tomorrow.
+        Tip: open in your browser and add to your Home Screen for the app feel. Videos are shared to the public feed and expire after 24 hours.
       </p>
     </section>
   );

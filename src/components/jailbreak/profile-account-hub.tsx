@@ -2,13 +2,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useJail } from "@/lib/store";
+import { PetAvatar } from "@/components/jailbreak/pet-avatar";
 
 type Role = "creator" | "discoverer";
 type PetId =
   | "microduck-classic"
   | "microduck-cloud"
   | "microduck-shadow"
-  | "microduck-neon";
+  | "microduck-neon"
+  | "puppy-miya"
+  | "kitten-kita";
 type OutfitId = "street-black" | "cloud-runner" | "neon-night" | "royal-glow";
 
 type SavedProfile = {
@@ -43,11 +46,13 @@ const STARTER: SavedProfile = {
   nameDrop: "",
 };
 
-const PETS: { id: PetId; title: string; detail: string; glyph: string }[] = [
-  { id: "microduck-classic", title: "Mochi", detail: "The original street duck", glyph: "🦆" },
-  { id: "microduck-cloud", title: "Cloud", detail: "Soft glow, calm energy", glyph: "☁️" },
-  { id: "microduck-shadow", title: "Shadow", detail: "Midnight collector", glyph: "🌑" },
-  { id: "microduck-neon", title: "Voltage", detail: "Bright city energy", glyph: "⚡" },
+const PETS: { id: PetId; title: string; detail: string; glyph: string; defaultName: string }[] = [
+  { id: "microduck-classic", title: "Microduck", detail: "The original crowned companion", glyph: "🦆", defaultName: "Microduck" },
+  { id: "microduck-cloud", title: "Cloud Duck", detail: "Soft glow, calm energy", glyph: "☁️", defaultName: "Cloud" },
+  { id: "microduck-shadow", title: "Shadow Duck", detail: "Midnight collector", glyph: "🌑", defaultName: "Shadow" },
+  { id: "microduck-neon", title: "Voltage Duck", detail: "Bright city energy", glyph: "⚡", defaultName: "Voltage" },
+  { id: "puppy-miya", title: "Miya", detail: "A tiny sunshine puppy", glyph: "🐶", defaultName: "Miya" },
+  { id: "kitten-kita", title: "Kita", detail: "A little cloud-soft kitten", glyph: "🐱", defaultName: "Kita" },
 ];
 
 const OUTFITS: { id: OutfitId; title: string; detail: string; locked?: boolean }[] = [
@@ -172,9 +177,16 @@ export function ProfileAccountHub() {
   }
 
   function update<K extends keyof SavedProfile>(key: K, value: SavedProfile[K]) {
-    setProfile((current) => ({ ...current, [key]: value }));
+    const next = {
+      ...profile,
+      [key]: value,
+      ...(key === "petId"
+        ? { petName: PETS.find((pet) => pet.id === value)?.defaultName || profile.petName }
+        : {}),
+    } as SavedProfile;
+    setProfile(next);
     if (key === "petEnabled" || key === "petId" || key === "petName") {
-      setPetProfile({ ...profile, [key]: value } as Partial<SavedProfile>);
+      setPetProfile(next);
     }
   }
 
@@ -262,17 +274,12 @@ export function ProfileAccountHub() {
           {profile.petEnabled ? (
             <>
               <div className="jb-pet-stage">
-                <div className={`jb-duck jb-duck-${profile.petId}`}>
-                  <span className="jb-duck-headphones" />
-                  <span className="jb-duck-crown">♛</span>
-                  <span className="jb-duck-shine" />
-                  <span className="jb-duck-eye left" /><span className="jb-duck-eye right" />
-                  <span className="jb-duck-beak" />
-                  <span className="jb-duck-hood" />
-                  <span className="jb-duck-wing" />
-                  <span className="jb-duck-chain">✦</span>
+                <PetAvatar petId={profile.petId} className="jb-pet-profile-preview" />
+                <div className="jb-pet-copy">
+                  <b>{PETS.find((pet) => pet.id === profile.petId)?.title || "Microduck"}</b>
+                  <span>Level {petLevel} · {petXp} XP</span>
+                  <small>Growing with your genuine Jailbreak activity.</small>
                 </div>
-                <div className="jb-pet-copy"><b>{PETS.find((pet) => pet.id === profile.petId)?.title || "Mochi"}</b><span>Level {petLevel} · {petXp} XP</span><small>Growing with your genuine Jailbreak activity.</small></div>
               </div>
               <div className="jb-pet-grid">
                 {PETS.map((pet) => (
@@ -281,7 +288,7 @@ export function ProfileAccountHub() {
                   </button>
                 ))}
               </div>
-              <label className="jb-field"><span>Name your Microduck</span><input value={profile.petName} maxLength={18} onChange={(e) => update("petName", e.target.value)} /></label>
+              <label className="jb-field"><span>Name your companion</span><input value={profile.petName} maxLength={18} onChange={(e) => update("petName", e.target.value)} /></label>
 
               <div className="jb-section-title">The wardrobe</div>
               <div className="jb-outfits">

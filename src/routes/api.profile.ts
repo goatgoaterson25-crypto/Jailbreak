@@ -8,6 +8,8 @@ const PETS = new Set([
   "microduck-cloud",
   "microduck-shadow",
   "microduck-neon",
+  "puppy-miya",
+  "kitten-kita",
 ]);
 const OUTFITS = new Set([
   "street-black",
@@ -74,7 +76,13 @@ export const Route = createFileRoute("/api/profile")({
           const role = body.role === "creator" ? "creator" : "discoverer";
           const petEnabled = body.petEnabled !== false;
           const petId = PETS.has(String(body.petId)) ? String(body.petId) : "microduck-classic";
-          const petName = cleanText(body.petName, "Mochi", 18);
+          const defaultPetName =
+            petId === "puppy-miya" ? "Miya" :
+            petId === "kitten-kita" ? "Kita" :
+            petId === "microduck-cloud" ? "Cloud" :
+            petId === "microduck-shadow" ? "Shadow" :
+            petId === "microduck-neon" ? "Voltage" : "Microduck";
+          const petName = cleanText(body.petName, defaultPetName, 18);
           const petLevel = Math.max(1, Math.min(999, Math.floor(Number(body.petLevel) || 1)));
           const petXp = Math.max(0, Math.min(999999, Math.floor(Number(body.petXp) || 0)));
           const outfitId = OUTFITS.has(String(body.outfitId)) ? String(body.outfitId) : "street-black";

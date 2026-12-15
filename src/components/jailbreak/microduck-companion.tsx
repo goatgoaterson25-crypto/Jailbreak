@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useJail } from "@/lib/store";
+import { PetAvatar } from "@/components/jailbreak/pet-avatar";
 
 export function MicroduckCompanion() {
   const accountId = useJail((s) => s.accountId);
@@ -109,17 +110,7 @@ export function MicroduckCompanion() {
       onPointerCancel={up}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <span className={`jb-duck jb-duck-${petId} mood-${mood}`} aria-hidden>
-        <span className="jb-duck-headphones" />
-        <span className="jb-duck-crown">♛</span>
-        <span className="jb-duck-shine" />
-        <span className="jb-duck-eye left" />
-        <span className="jb-duck-eye right" />
-        <span className="jb-duck-beak" />
-        <span className="jb-duck-hood" />
-        <span className="jb-duck-wing" />
-        <span className="jb-duck-chain">✦</span>
-      </span>
+      <PetAvatar petId={petId} className={`mood-${mood}`} />
       <span className="jb-companion-name">{petName || "Microduck"}</span>
     </button>
   );

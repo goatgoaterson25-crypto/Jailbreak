@@ -1233,3 +1233,132 @@
 .jb-companion-celebrate .jb-companion-name{border-color:#ffe08a;box-shadow:0 0 16px rgba(255,208,95,.5)}
 @keyframes jb-duck-celebrate{0%,100%{rotate:0deg;translate:0 0}25%{rotate:-12deg;translate:0 -7px}75%{rotate:12deg;translate:0 -7px}}
 @media(prefers-reduced-motion:reduce){.jb-companion .jb-duck,.jb-companion-celebrate .jb-duck{animation:none}}
+
+
+/* Jailbreak Miya and Kita companion artwork */
+.jb-duck-beak {
+  left:40%;top:54%;width:23px;height:11px;border-radius:48% 48% 62% 62%;
+  clip-path:none;background:linear-gradient(180deg,#ffdc70,#ff9b24 65%,#e86b19);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.55),0 2px 3px rgba(0,0,0,.24);
+}
+.jb-duck-beak:after {
+  content:"";position:absolute;left:20%;right:20%;top:48%;height:1px;
+  border-radius:50%;background:rgba(160,65,18,.48);
+}
+.jb-pet-avatar {
+  position:relative;isolation:isolate;flex:0 0 112px;width:112px;height:112px;
+  overflow:visible;animation:jb-duck-float 3.2s ease-in-out infinite;
+  filter:drop-shadow(0 12px 12px rgba(0,0,0,.28));
+}
+.jb-pet-profile-preview{flex:0 0 112px}
+.jb-pet-puppy .jb-puppy-face {
+  position:absolute;inset:17% 8% 8%;border-radius:48% 48% 46% 46%;
+  background:radial-gradient(circle at 34% 18%,#fff9e9 0 7%,#fff0d9 28%,#e9b878 75%,#c98750);
+  box-shadow:inset 7px 7px 12px rgba(255,255,255,.8),inset -7px -9px 13px rgba(119,65,36,.2),0 8px 18px rgba(0,0,0,.2);
+}
+.jb-puppy-ear {
+  position:absolute;z-index:-1;top:21%;width:35%;height:52%;border-radius:55% 45% 65% 55%;
+  background:linear-gradient(145deg,#e8b77d,#a96743 75%);
+  box-shadow:inset 5px 3px 8px rgba(255,220,170,.55);
+}
+.jb-puppy-ear.left{left:0;transform:rotate(-25deg)}
+.jb-puppy-ear.right{right:0;transform:scaleX(-1) rotate(-25deg)}
+.jb-puppy-eye {
+  position:absolute;z-index:2;top:43%;width:13px;height:17px;border-radius:50%;
+  background:radial-gradient(circle at 35% 25%,#fff 0 12%,#9c624a 18%,#281526 64%,#08050b);
+  box-shadow:0 0 0 3px rgba(255,255,255,.7),0 2px 5px rgba(0,0,0,.28);
+}
+.jb-puppy-eye.left{left:29%}.jb-puppy-eye.right{right:29%}
+.jb-puppy-muzzle {
+  position:absolute;z-index:3;left:30%;top:56%;width:40%;height:25%;border-radius:50%;
+  background:radial-gradient(circle at 50% 10%,#fff 0 10%,#fff5e8 75%,#e8c9a9);
+}
+.jb-puppy-nose {
+  position:absolute;z-index:4;left:45%;top:57%;width:11%;height:8%;
+  border-radius:48% 48% 55% 55%;background:linear-gradient(#51352f,#1d1720);
+}
+.jb-puppy-mouth {
+  position:absolute;z-index:4;left:47%;top:64%;width:7%;height:8%;
+  border-left:2px solid #79504a;border-bottom:2px solid #79504a;border-radius:0 0 0 8px;
+}
+.jb-puppy-tongue {
+  position:absolute;z-index:5;left:45%;top:69%;width:14%;height:12%;
+  border-radius:30% 30% 55% 55%;background:linear-gradient(#ff9cae,#ed668b);
+}
+.jb-puppy-bow {
+  position:absolute;z-index:6;top:16%;font-size:23px;color:#ff8fc5;
+  text-shadow:0 2px 5px rgba(146,54,112,.4);
+}
+.jb-puppy-bow.left{left:8%;transform:rotate(-22deg)}
+.jb-puppy-bow.right{right:7%;transform:rotate(22deg)}
+.jb-puppy-collar {
+  position:absolute;z-index:5;left:23%;right:23%;bottom:8%;height:9%;
+  border-radius:50%;border:4px solid #ff8fc5;border-top:0;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));
+}
+.jb-puppy-tag{position:absolute;z-index:6;left:47%;bottom:0;font-size:12px;color:#ffe4f2;text-shadow:0 0 5px #ff8fc5}
+.jb-puppy-paw {
+  position:absolute;z-index:4;bottom:-1%;width:25%;height:22%;border-radius:50%;
+  background:linear-gradient(145deg,#fff5e9,#e8bd92);
+}
+.jb-puppy-paw.left{left:13%}.jb-puppy-paw.right{right:13%}
+.jb-pet-kitten .jb-kitten-face {
+  position:absolute;inset:20% 8% 7%;border-radius:48% 48% 45% 45%;
+  background:radial-gradient(circle at 34% 18%,#fff 0 8%,#f7f5ff 34%,#c9c9dc 78%,#8588a8);
+  box-shadow:inset 7px 7px 12px rgba(255,255,255,.9),inset -7px -9px 13px rgba(65,65,100,.2),0 8px 18px rgba(0,0,0,.2);
+}
+.jb-kitten-ear {
+  position:absolute;z-index:-1;top:4%;width:39%;height:48%;
+  background:linear-gradient(145deg,#e4e3f5,#9295b6);
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.2));
+}
+.jb-kitten-ear:after {
+  content:"";position:absolute;inset:24% 25% 12%;
+  background:linear-gradient(#ffbfd8,#ed91b9);clip-path:polygon(50% 0,100% 100%,0 100%);
+}
+.jb-kitten-ear.left{left:4%;transform:rotate(-12deg)}
+.jb-kitten-ear.right{right:4%;transform:rotate(12deg)}
+.jb-kitten-eye {
+  position:absolute;z-index:2;top:43%;width:15px;height:19px;border-radius:50%;
+  background:radial-gradient(circle at 35% 24%,#fff 0 13%,#a88bff 18%,#38235e 60%,#090711);
+  box-shadow:0 0 0 3px rgba(255,255,255,.8),0 0 9px rgba(177,145,255,.5);
+}
+.jb-kitten-eye.left{left:28%}.jb-kitten-eye.right{right:28%}
+.jb-kitten-nose {
+  position:absolute;z-index:4;left:47%;top:59%;width:9%;height:7%;
+  border-radius:45% 45% 60% 60%;background:#ee9ab9;
+}
+.jb-kitten-mouth {
+  position:absolute;z-index:4;left:44%;top:64%;width:13%;height:7%;
+  border-bottom:2px solid #8e718e;border-radius:50%;
+}
+.jb-kitten-whiskers {
+  position:absolute;z-index:4;top:61%;width:25%;height:1px;background:#fff;
+  box-shadow:0 5px 0 rgba(255,255,255,.9),0 -5px 0 rgba(255,255,255,.9);
+}
+.jb-kitten-whiskers.left{left:2%;transform:rotate(8deg)}
+.jb-kitten-whiskers.right{right:2%;transform:rotate(-8deg)}
+.jb-kitten-bow {
+  position:absolute;z-index:6;right:9%;top:17%;font-size:25px;color:#c5a1ff;
+  text-shadow:0 2px 5px rgba(84,46,150,.4);transform:rotate(18deg);
+}
+.jb-kitten-collar {
+  position:absolute;z-index:5;left:22%;right:22%;bottom:8%;height:9%;
+  border-radius:50%;border:4px solid #bd9cff;border-top:0;
+}
+.jb-kitten-bell{position:absolute;z-index:6;left:48%;bottom:0;font-size:10px;color:#ffe6a3;text-shadow:0 0 6px #f4c96c}
+.jb-kitten-paw {
+  position:absolute;z-index:4;bottom:-1%;width:24%;height:20%;border-radius:50%;
+  background:linear-gradient(145deg,#fff,#d5d3e8);
+}
+.jb-kitten-paw.left{left:13%}.jb-kitten-paw.right{right:13%}
+.jb-companion .jb-pet-avatar,.jb-companion .jb-duck {
+  flex:none;width:112px;height:112px;transform:scale(.62);transform-origin:center;
+  margin-bottom:-22px;pointer-events:none;
+}
+.jb-companion .mood-excited .jb-puppy-eye,.jb-companion .mood-excited .jb-kitten-eye,
+.jb-companion .mood-excited .jb-duck-eye{transform:scale(1.2)}
+.jb-companion .mood-curious .jb-puppy-eye.right,.jb-companion .mood-curious .jb-kitten-eye.right,
+.jb-companion .mood-curious .jb-duck-eye.right{transform:translateY(-3px) scale(1.1)}
+@media(prefers-reduced-motion:reduce){.jb-pet-avatar{animation:none}}

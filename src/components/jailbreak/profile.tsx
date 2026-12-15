@@ -131,23 +131,57 @@ export function AuraOrb({
 }
 
 async function shrinkAvatar(file: File): Promise<Blob> {
-  if (!file.type.startsWith("image/")) {
-    throw new Error("Choose an image file");
+  if (!file.size) throw new Error("The selected photo is empty");
+  if (file.size > 20 * 1024 * 1024) {
+    throw new Error("Choose a photo smaller than 20 MB");
   }
 
-  const bmp = await createImageBitmap(file);
+  let source: CanvasImageSource;
+  let width = 0;
+  let height = 0;
+  let bitmap: ImageBitmap | null = null;
+  let objectUrl: string | null = null;
+
   try {
+    try {
+      bitmap = await createImageBitmap(file);
+      source = bitmap;
+      width = bitmap.width;
+      height = bitmap.height;
+    } catch {
+      // Android browsers can reject some picker images in createImageBitmap.
+      objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = objectUrl;
+
+      try {
+        await img.decode();
+      } catch {
+        throw new Error(
+          "This photo format cannot be decoded by your browser. Open it in your gallery and save or export it as JPG, then try again."
+        );
+      }
+
+      source = img;
+      width = img.naturalWidth;
+      height = img.naturalHeight;
+    }
+
+    if (!width || !height) {
+      throw new Error("The selected photo has invalid dimensions");
+    }
+
     const canvas = document.createElement("canvas");
     canvas.width = 256;
     canvas.height = 256;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Could not process this photo");
 
-    const side = Math.min(bmp.width, bmp.height);
+    const side = Math.min(width, height);
     ctx.drawImage(
-      bmp,
-      (bmp.width - side) / 2,
-      (bmp.height - side) / 2,
+      source,
+      (width - side) / 2,
+      (height - side) / 2,
       side,
       side,
       0,
@@ -160,13 +194,14 @@ async function shrinkAvatar(file: File): Promise<Blob> {
       canvas.toBlob(
         (blob) => blob
           ? resolve(blob)
-          : reject(new Error("Could not compress this photo")),
+          : reject(new Error("Could not convert this photo to JPEG")),
         "image/jpeg",
         0.82,
       );
     });
   } finally {
-    bmp.close();
+    bitmap?.close();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
 }
 

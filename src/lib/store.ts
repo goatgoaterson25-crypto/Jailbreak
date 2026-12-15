@@ -20,6 +20,7 @@ export type ClipMeta = {
   score: number;
   buried: boolean;
   videoUrl?: string;
+  avatarUrl?: string;
 };
 
 export type Toast = { id: number; text: string };
@@ -63,7 +64,7 @@ export type JailState = {
   toggleButterflies: () => void;
   toggleSparkles: () => void;
   toggleFilter: () => void;
-  setAvatar: (dataUrl: string) => void;
+  setAvatar: (image: Blob) => Promise<void>;
   spam: (clipId: string, n?: number) => void;
   beginView: (clipId: string) => void;
   endView: (clipId: string, watchMs: number, completed: boolean) => void;
@@ -185,6 +186,7 @@ function asClip(value: unknown): ClipMeta | null {
     score: Number(c.score) || 0,
     buried: Boolean(c.buried),
     videoUrl: typeof c.videoUrl === "string" ? c.videoUrl : undefined,
+    avatarUrl: typeof c.avatarUrl === "string" ? c.avatarUrl : undefined,
   };
 }
 
@@ -520,7 +522,27 @@ export const useJail = create<JailState>((set, get) => ({
       if (!s.filterUnlocked) return s;
       return { filterOn: !s.filterOn };
     }),
-  setAvatar: (dataUrl) => set({ avatar: dataUrl }),
+  setAvatar: async (image) => {
+    const current = get();
+
+    if (!image.size || image.size > 2 * 1024 * 1024) {
+      throw new Error("Profile photo must be under 2 MB");
+    }
+
+    const blob = await upload(`avatars/${current.meId}`, image, {
+      access: "public",
+      handleUploadUrl: "/api/avatar-upload",
+      multipart: false,
+      contentType: "image/jpeg",
+      clientPayload: JSON.stringify({
+        creatorId: current.meId,
+        creatorName: current.name,
+        byteSize: image.size,
+      }),
+    });
+
+    set({ avatar: blob.url });
+  },
 
   spam: (clipId, n = 1) =>
     set((s) => {

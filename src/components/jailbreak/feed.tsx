@@ -468,6 +468,8 @@ export function Feed() {
             meter={followed ? 1 : Math.min((heartsSent[clip.creatorId] ?? 0) / 10, 1)}
             hot={followed}
             label="Open profile"
+            avatarUrl={clip.avatarUrl ?? null}
+            displayName={displayName}
             onPress={() => setProfile(true)}
           />
           <small>{followed ? "♥ FOLLOWING" : "PROFILE"}</small>

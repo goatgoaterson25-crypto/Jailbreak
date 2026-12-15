@@ -25,8 +25,11 @@ export const Route = createFileRoute("/api/clips")({
               quick_skips AS "quickSkips",
               score,
               buried,
-              video_url AS "videoUrl"
+              video_url AS "videoUrl",
+              profiles.avatar_url AS "avatarUrl"
             FROM jailbreak_clips
+            LEFT JOIN jailbreak_profiles AS profiles
+              ON profiles.creator_id = jailbreak_clips.creator_id
             WHERE buried = FALSE
               AND expires_at > $1
             ORDER BY created_at DESC

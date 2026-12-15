@@ -37,6 +37,8 @@ export function AuraOrb({
   meter,
   hot,
   onPress,
+  avatarUrl,
+  displayName,
 }: {
   size: "sm" | "lg";
   queen: boolean;
@@ -44,12 +46,16 @@ export function AuraOrb({
   meter?: number;
   hot?: boolean;
   onPress?: () => void;
+  avatarUrl?: string | null;
+  displayName?: string;
 }) {
   const aura = useJail((s) => s.aura);
-  const avatar = useJail((s) => s.avatar);
+  const ownAvatar = useJail((s) => s.avatar);
   const name = useJail((s) => s.name);
   const setAvatar = useJail((s) => s.setAvatar);
-  const face = avatar ? <img src={avatar} alt="" /> : initialOf(name);
+  const pushToast = useJail((s) => s.pushToast);
+  const avatar = avatarUrl === undefined ? ownAvatar : avatarUrl;
+  const face = avatar ? <img src={avatar} alt="" /> : initialOf(displayName ?? name);
   const ring =
     typeof meter === "number" ? (
       <svg className={hot ? "meter hot" : "meter"} viewBox="0 0 60 60" aria-hidden>
@@ -111,10 +117,12 @@ export function AuraOrb({
           e.target.value = "";
           if (!file) return;
           void shrinkAvatar(file)
-            .then((url) => {
-              if (url) setAvatar(url);
-            })
-            .catch(() => undefined);
+            .then((image) => setAvatar(image))
+            .then(() => pushToast("Profile photo updated"))
+            .catch((error) => {
+              console.error("[profile] avatar upload failed", error);
+              pushToast(error instanceof Error ? error.message : "Photo upload failed");
+            });
         }}
       />
       {body}
@@ -122,17 +130,44 @@ export function AuraOrb({
   );
 }
 
-async function shrinkAvatar(file: File): Promise<string> {
+async function shrinkAvatar(file: File): Promise<Blob> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Choose an image file");
+  }
+
   const bmp = await createImageBitmap(file);
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
-  const side = Math.min(bmp.width, bmp.height);
-  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256);
-  bmp.close();
-  return canvas.toDataURL("image/jpeg", 0.82);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not process this photo");
+
+    const side = Math.min(bmp.width, bmp.height);
+    ctx.drawImage(
+      bmp,
+      (bmp.width - side) / 2,
+      (bmp.height - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      256,
+      256,
+    );
+
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => blob
+          ? resolve(blob)
+          : reject(new Error("Could not compress this photo")),
+        "image/jpeg",
+        0.82,
+      );
+    });
+  } finally {
+    bmp.close();
+  }
 }
 
 export function ProfileSheet({

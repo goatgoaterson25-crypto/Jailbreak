@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { handleUpload } from "@vercel/blob/client";
 import { getSql } from "@/lib/db";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
+import { getSessionUser } from "@/lib/auth/verify.server";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const HOUR_MS = 60 * 60 * 1000;
@@ -77,6 +78,13 @@ export const Route = createFileRoute("/api/avatar-upload")({
       POST: async ({ request }) => {
         try {
           assertSameSiteRequest();
+          const sessionUser = await getSessionUser();
+          if (!sessionUser) {
+            return Response.json(
+              { error: "Sign in to save a profile photo" },
+              { status: 401 },
+            );
+          }
           const body = await request.json();
 
           const result = await handleUpload({
@@ -91,13 +99,13 @@ export const Route = createFileRoute("/api/avatar-upload")({
                 byteSize?: number;
               };
 
-              const creatorId = typeof data.creatorId === "string" ? data.creatorId.trim() : "";
+              // The authenticated session, not clientPayload, owns this path.
+              const creatorId = sessionUser.id;
               const creatorName = typeof data.creatorName === "string"
                 ? data.creatorName.trim().slice(0, 40)
-                : "";
+                : sessionUser.name?.slice(0, 40) ?? "Jailbreak creator";
 
               if (
-                !/^[a-zA-Z0-9_-]{1,80}$/.test(creatorId) ||
                 !creatorName ||
                 pathname !== `avatars/${creatorId}` ||
                 !Number.isSafeInteger(data.byteSize) ||
@@ -145,6 +153,7 @@ export const Route = createFileRoute("/api/avatar-upload")({
         } catch (error) {
           const message = error instanceof Error ? error.message : "Avatar upload failed";
           const status =
+            message.includes("Unauthorized") ? 401 :
             message.includes("upload limit reached") ? 429 :
             message.includes("cross-site") ? 403 :
             message.includes("Invalid") || message.includes("Missing") ? 400 :

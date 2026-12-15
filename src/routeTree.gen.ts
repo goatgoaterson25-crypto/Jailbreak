@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAvatarUploadRouteImport } from './routes/api.avatar-upload'
 import { Route as ApiBlobUploadRouteImport } from './routes/api.blob-upload'
 import { Route as ApiClipsRouteImport } from './routes/api.clips'
+import { Route as ApiGuestIdentityRouteImport } from './routes/api.guest-identity'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const ApiClipsRoute = ApiClipsRouteImport.update({
   path: '/api/clips',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGuestIdentityRoute = ApiGuestIdentityRouteImport.update({
+  id: '/api/guest-identity',
+  path: '/api/guest-identity',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/avatar-upload': typeof ApiAvatarUploadRoute
   '/api/blob-upload': typeof ApiBlobUploadRoute
   '/api/clips': typeof ApiClipsRoute
+  '/api/guest-identity': typeof ApiGuestIdentityRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/avatar-upload': typeof ApiAvatarUploadRoute
   '/api/blob-upload': typeof ApiBlobUploadRoute
   '/api/clips': typeof ApiClipsRoute
+  '/api/guest-identity': typeof ApiGuestIdentityRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,14 +61,30 @@ export interface FileRoutesById {
   '/api/avatar-upload': typeof ApiAvatarUploadRoute
   '/api/blob-upload': typeof ApiBlobUploadRoute
   '/api/clips': typeof ApiClipsRoute
+  '/api/guest-identity': typeof ApiGuestIdentityRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/avatar-upload' | '/api/blob-upload' | '/api/clips'
+  fullPaths:
+    | '/'
+    | '/api/avatar-upload'
+    | '/api/blob-upload'
+    | '/api/clips'
+    | '/api/guest-identity'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/avatar-upload' | '/api/blob-upload' | '/api/clips'
+  to:
+    | '/'
+    | '/api/avatar-upload'
+    | '/api/blob-upload'
+    | '/api/clips'
+    | '/api/guest-identity'
   id:
-    '__root__' | '/' | '/api/avatar-upload' | '/api/blob-upload' | '/api/clips'
+    | '__root__'
+    | '/'
+    | '/api/avatar-upload'
+    | '/api/blob-upload'
+    | '/api/clips'
+    | '/api/guest-identity'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -68,6 +92,7 @@ export interface RootRouteChildren {
   ApiAvatarUploadRoute: typeof ApiAvatarUploadRoute
   ApiBlobUploadRoute: typeof ApiBlobUploadRoute
   ApiClipsRoute: typeof ApiClipsRoute
+  ApiGuestIdentityRoute: typeof ApiGuestIdentityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -100,6 +125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiClipsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/guest-identity': {
+      id: '/api/guest-identity'
+      path: '/api/guest-identity'
+      fullPath: '/api/guest-identity'
+      preLoaderRoute: typeof ApiGuestIdentityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -108,6 +140,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAvatarUploadRoute: ApiAvatarUploadRoute,
   ApiBlobUploadRoute: ApiBlobUploadRoute,
   ApiClipsRoute: ApiClipsRoute,
+  ApiGuestIdentityRoute: ApiGuestIdentityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

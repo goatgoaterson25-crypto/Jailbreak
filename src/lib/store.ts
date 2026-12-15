@@ -32,6 +32,7 @@ export type JailState = {
   ready: boolean;
   mode: Mode;
   meId: string;
+  accountId: string | null;
   name: string;
   aura: Aura;
   background: Background;
@@ -58,6 +59,7 @@ export type JailState = {
   scrollCount: number;
   onboardingDismissed: boolean;
   onboardingChoice: OnboardingChoice;
+  setAccountIdentity: (userId: string | null, displayName?: string | null) => void;
   recordSwipe: () => void;
   chooseOnboarding: (choice: Exclude<OnboardingChoice, null>) => void;
   dismissOnboarding: () => void;
@@ -96,6 +98,7 @@ function toast(list: Toast[], text: string): Toast[] {
 
 type Saved = {
   meId?: string;
+  accountId?: string | null;
   name?: string;
   aura?: Aura;
   background?: Background;
@@ -121,6 +124,18 @@ type Saved = {
   onboardingChoice?: OnboardingChoice;
 };
 
+const GUEST_ID_RE = /^guest_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function createGuestId(): string {
+  return `guest_${crypto.randomUUID()}`;
+}
+
+function normalizeGuestId(value: unknown): string {
+  return typeof value === "string" && GUEST_ID_RE.test(value)
+    ? value
+    : createGuestId();
+}
+
 function loadSaved(): Saved | null {
   if (typeof localStorage === "undefined") return null;
   try {
@@ -137,6 +152,7 @@ function persist(s: JailState) {
   if (typeof localStorage === "undefined" || !s.ready) return;
   const data: Saved = {
     meId: s.meId,
+    accountId: s.accountId,
     name: s.name,
     aura: s.aura,
     background: s.background,
@@ -265,7 +281,9 @@ async function refreshPublicClips(
     const remote = (data.clips ?? [])
       .map((item) => asClip({
         ...item,
-        creatorId: item.isMine ? state.meId : item.creatorId,
+        creatorId: item.isMine || state.clips.some(
+          (localClip) => localClip.id === item.id && localClip.creatorId === state.meId,
+        ) ? state.meId : item.creatorId,
       }))
       .filter((clip): clip is ClipMeta => !!clip && !!clip.videoUrl);
 
@@ -294,6 +312,7 @@ const seed: Omit<
   | "recordSwipe"
   | "chooseOnboarding"
   | "dismissOnboarding"
+  | "setAccountIdentity"
   | "setMode"
   | "addFiles"
   | "setName"
@@ -313,6 +332,7 @@ const seed: Omit<
   ready: false,
   mode: "feed",
   meId: "local",
+  accountId: null,
   name: "anya 🦋✨",
   aura: "pink",
   background: "galaxy",
@@ -348,9 +368,19 @@ export const useJail = create<JailState>((set, get) => ({
   boot: () => {
     if (get().hydrated) return Promise.resolve();
     const saved = loadSaved();
-    const meId = saved?.meId || (typeof crypto !== "undefined" ? crypto.randomUUID() : "local");
+    const savedAccountId = typeof saved?.accountId === "string" ? saved.accountId : null;
+    const previousMeId = saved?.meId;
+    const meId = savedAccountId || normalizeGuestId(previousMeId);
+    const legacyGuestId = !savedAccountId && typeof previousMeId === "string" && previousMeId !== meId
+      ? previousMeId
+      : null;
     const now = Date.now();
-    const parsed = (saved?.clips ?? []).map(asClip).filter((c): c is ClipMeta => !!c);
+    const parsed = (saved?.clips ?? [])
+      .map(asClip)
+      .filter((c): c is ClipMeta => !!c)
+      .map((clip) => legacyGuestId && clip.creatorId === legacyGuestId
+        ? { ...clip, creatorId: meId }
+        : clip);
     const expired = parsed.filter((c) => c.expiresAt <= now);
     const fresh = parsed.filter((c) => c.expiresAt > now);
     for (const clip of expired) void deleteBlob(clip.id).catch(() => undefined);
@@ -371,6 +401,7 @@ export const useJail = create<JailState>((set, get) => ({
         hydrated: true,
         ready: true,
         meId,
+        accountId: typeof saved?.accountId === "string" ? saved.accountId : null,
         name: clampName(saved?.name || current.name) || "anya 🦋✨",
         aura: saved?.aura === "gold" || saved?.aura === "blue" || saved?.aura === "pink" ? saved.aura : current.aura,
         background:
@@ -413,6 +444,24 @@ export const useJail = create<JailState>((set, get) => ({
   },
 
   setMode: (mode) => set({ mode }),
+  setAccountIdentity: (userId, displayName) =>
+    set((s) => {
+      if (userId) {
+        if (s.accountId === userId && s.meId === userId) return s;
+        return {
+          accountId: userId,
+          meId: userId,
+          name: clampName(displayName || s.name) || s.name,
+          avatar: s.accountId === userId ? s.avatar : null,
+        };
+      }
+      if (!s.accountId) return s;
+      return {
+        accountId: null,
+        meId: createGuestId(),
+        avatar: null,
+      };
+    }),
   recordSwipe: () => set((s) => ({ scrollCount: s.scrollCount + 1 })),
   chooseOnboarding: (choice) => set({ onboardingChoice: choice }),
   dismissOnboarding: () => set({ onboardingDismissed: true }),
@@ -429,6 +478,49 @@ export const useJail = create<JailState>((set, get) => ({
       get().pushToast("skipped an empty video or one over 150MB");
     }
     if (!ok.length) return;
+
+    // Resolve the server-owned identity before creating upload metadata.
+    let uploadIdentity: { creatorId: string; authenticated: boolean };
+    try {
+      const response = await fetch("/api/guest-identity", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+
+      if (!response.ok) {
+        throw new Error(`Identity service returned ${response.status}`);
+      }
+
+      const result = await response.json() as {
+        creatorId?: unknown;
+        authenticated?: unknown;
+      };
+
+      if (
+        typeof result.creatorId !== "string" ||
+        typeof result.authenticated !== "boolean"
+      ) {
+        throw new Error("Identity service returned invalid data");
+      }
+
+      uploadIdentity = {
+        creatorId: result.creatorId,
+        authenticated: result.authenticated,
+      };
+    } catch {
+      get().pushToast("couldn't verify your upload identity — try again");
+      return;
+    }
+
+    set({
+      meId: uploadIdentity.creatorId,
+      accountId: uploadIdentity.authenticated
+        ? uploadIdentity.creatorId
+        : null,
+    });
 
     const s0 = get();
     const channel = channelNow();
@@ -553,17 +645,21 @@ export const useJail = create<JailState>((set, get) => ({
   setAvatar: async (image) => {
     const current = get();
 
+    if (!current.accountId) {
+      throw new Error("Sign in to save a profile photo");
+    }
+
     if (!image.size || image.size > 2 * 1024 * 1024) {
       throw new Error("Profile photo must be under 2 MB");
     }
 
-    const blob = await upload(`avatars/${current.meId}`, image, {
+    const blob = await upload(`avatars/${current.accountId}`, image, {
       access: "public",
       handleUploadUrl: "/api/avatar-upload",
       multipart: false,
       contentType: "image/jpeg",
       clientPayload: JSON.stringify({
-        creatorId: current.meId,
+        creatorId: current.accountId,
         creatorName: current.name,
         byteSize: image.size,
       }),

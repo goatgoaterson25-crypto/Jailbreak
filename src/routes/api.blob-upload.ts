@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { handleUpload } from "@vercel/blob/client";
 import { getSql } from "@/lib/db";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
+import { getSessionUser } from "@/lib/auth/verify.server";
+import { verifyGuestIdentity } from "@/lib/guest-identity.server";
 
 const MAX_BYTES = 150 * 1024 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -77,6 +79,9 @@ export const Route = createFileRoute("/api/blob-upload")({
       POST: async ({ request }) => {
         try {
           assertSameSiteRequest();
+          const sessionUser = await getSessionUser();
+          // A public guest ID is not proof of ownership: require its signed cookie.
+          const verifiedGuestId = sessionUser ? null : verifyGuestIdentity(request);
 
           const body = await request.json();
 
@@ -105,8 +110,18 @@ export const Route = createFileRoute("/api/blob-upload")({
               }
 
               // This is a guest profile ID, not an authenticated account ID.
-              const creatorId =
+              const suppliedCreatorId =
                 typeof data.creatorId === "string" ? data.creatorId.trim() : "";
+              // Authenticated uploads can never choose another account's ID.
+              // Anonymous uploads keep their local guest identity.
+              const creatorId = sessionUser?.id ?? suppliedCreatorId;
+
+              if (
+                !sessionUser &&
+                (!verifiedGuestId || suppliedCreatorId !== verifiedGuestId)
+              ) {
+                throw new Error("Unauthorized: guest identity proof is missing or invalid");
+              }
 
               const creatorName =
                 typeof data.creatorName === "string"
@@ -129,7 +144,9 @@ export const Route = createFileRoute("/api/blob-upload")({
                 throw new Error("Invalid creator metadata");
               }
 
-              await enforceGuestUploadLimit(request);
+              if (!sessionUser) {
+                await enforceGuestUploadLimit(request);
+              }
 
               const createdAt = Date.now();
 
@@ -202,6 +219,7 @@ export const Route = createFileRoute("/api/blob-upload")({
             error instanceof Error ? error.message : "Upload failed";
 
           const status =
+            message.includes("Unauthorized") ? 401 :
             message.includes("Upload limit reached") ? 429 :
             message.includes("cross-site") ? 403 :
             message.includes("Invalid") || message.includes("Missing") ? 400 :

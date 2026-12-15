@@ -78,8 +78,20 @@ const authDisabled = env("VITE_AUTH_ENABLED") === "false";
 // otherwise fall back to the shared live-preview client, which the broker accepts
 // for any `*.grok-sandbox.com` callback (see `./preview`).
 const grokIssuer = env("GROK_AUTH_ISSUER") ?? GROK_ISSUER_DEFAULT;
-const grokClientId = env("GROK_AUTH_CLIENT_ID") ?? PREVIEW_CLIENT_ID;
-const grokClientSecret = env("GROK_AUTH_CLIENT_SECRET") ?? PREVIEW_CLIENT_SECRET;
+const dedicatedClientId = env("GROK_AUTH_CLIENT_ID");
+const dedicatedClientSecret = env("GROK_AUTH_CLIENT_SECRET");
+const hasAnyDedicatedOAuthCredential = Boolean(
+  dedicatedClientId || dedicatedClientSecret,
+);
+// The shared client is preview-only. A deployed project has GROK_PROJECT_ID.
+// If either dedicated credential is configured, require the complete pair;
+// never fill a missing half with the shared preview credential.
+const allowPreviewOAuthFallback =
+  !env("GROK_PROJECT_ID") && !hasAnyDedicatedOAuthCredential;
+const grokClientId =
+  dedicatedClientId ?? (allowPreviewOAuthFallback ? PREVIEW_CLIENT_ID : undefined);
+const grokClientSecret =
+  dedicatedClientSecret ?? (allowPreviewOAuthFallback ? PREVIEW_CLIENT_SECRET : undefined);
 
 /** True when federated sign-in is active (real auth is enforced). */
 export const authConfigured =

@@ -1,0 +1,290 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { authClient } from "@/lib/auth/client";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { useJail } from "@/lib/store";
+
+type Role = "creator" | "discoverer";
+type PetId =
+  | "microduck-classic"
+  | "microduck-cloud"
+  | "microduck-shadow"
+  | "microduck-neon";
+type OutfitId = "street-black" | "cloud-runner" | "neon-night" | "royal-glow";
+
+type SavedProfile = {
+  displayName: string;
+  role: Role;
+  petEnabled: boolean;
+  petId: PetId;
+  petName: string;
+  petLevel: number;
+  petXp: number;
+  outfitId: OutfitId;
+  aura: "pink" | "gold" | "blue";
+  background: "galaxy" | "clouds" | "neon";
+  butterflies: boolean;
+  sparkles: boolean;
+  nameDrop: string;
+};
+
+const STARTER: SavedProfile = {
+  displayName: "",
+  role: "discoverer",
+  petEnabled: true,
+  petId: "microduck-classic",
+  petName: "Mochi",
+  petLevel: 1,
+  petXp: 0,
+  outfitId: "street-black",
+  aura: "pink",
+  background: "galaxy",
+  butterflies: true,
+  sparkles: true,
+  nameDrop: "",
+};
+
+const PETS: { id: PetId; title: string; detail: string; glyph: string }[] = [
+  { id: "microduck-classic", title: "Mochi", detail: "The original street duck", glyph: "🦆" },
+  { id: "microduck-cloud", title: "Cloud", detail: "Soft glow, calm energy", glyph: "☁️" },
+  { id: "microduck-shadow", title: "Shadow", detail: "Midnight collector", glyph: "🌑" },
+  { id: "microduck-neon", title: "Voltage", detail: "Bright city energy", glyph: "⚡" },
+];
+
+const OUTFITS: { id: OutfitId; title: string; detail: string; locked?: boolean }[] = [
+  { id: "street-black", title: "Blackout streetwear", detail: "Starter fit" },
+  { id: "cloud-runner", title: "Cloud runner", detail: "Discovery milestone", locked: true },
+  { id: "neon-night", title: "Neon night", detail: "Creator milestone", locked: true },
+  { id: "royal-glow", title: "Royal glow", detail: "Secret collection", locked: true },
+];
+
+export function ProfileAccountHub() {
+  const { user, isPending } = useCurrentUserState();
+  const name = useJail((s) => s.name);
+  const aura = useJail((s) => s.aura);
+  const background = useJail((s) => s.background);
+  const butterflies = useJail((s) => s.butterflies);
+  const sparkles = useJail((s) => s.sparkles);
+  const setName = useJail((s) => s.setName);
+  const setAura = useJail((s) => s.setAura);
+  const setBackground = useJail((s) => s.setBackground);
+  const toggleButterflies = useJail((s) => s.toggleButterflies);
+  const toggleSparkles = useJail((s) => s.toggleSparkles);
+  const pushToast = useJail((s) => s.pushToast);
+
+  const [mode, setMode] = useState<"signin" | "signup">("signup");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authName, setAuthName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [profile, setProfile] = useState<SavedProfile>(STARTER);
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setLoaded(false);
+      return;
+    }
+    let live = true;
+    fetch("/api/profile", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Profile could not be loaded");
+        return response.json();
+      })
+      .then((result: { profile?: Partial<SavedProfile> | null }) => {
+        if (!live) return;
+        const saved = result.profile;
+        if (saved) {
+          setProfile({ ...STARTER, ...saved, displayName: saved.displayName || user.displayName || name });
+          if (saved.displayName) setName(saved.displayName);
+          if (saved.aura) setAura(saved.aura);
+          if (saved.background) setBackground(saved.background);
+        } else {
+          setProfile((current) => ({
+            ...current,
+            displayName: user.displayName || name,
+            aura,
+            background,
+            butterflies,
+            sparkles,
+          }));
+        }
+        setLoaded(true);
+      })
+      .catch((error) => {
+        if (live) {
+          setLoaded(true);
+          setMessage(error instanceof Error ? error.message : "Profile unavailable");
+        }
+      });
+    return () => { live = false; };
+  }, [user?.id]);
+
+  async function submitAuth(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      if (mode === "signup") {
+        const result = await authClient.signUp.email({
+          name: authName.trim() || name || "Jailbreak member",
+          email: email.trim(),
+          password,
+        });
+        if (result.error) throw new Error(result.error.message || "Account creation failed");
+      } else {
+        const result = await authClient.signIn.email({
+          email: email.trim(),
+          password,
+        });
+        if (result.error) throw new Error(result.error.message || "Sign-in failed");
+      }
+      setMessage("Account connected. Your profile is ready to claim.");
+      window.location.reload();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not authenticate");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function update<K extends keyof SavedProfile>(key: K, value: SavedProfile[K]) {
+    setProfile((current) => ({ ...current, [key]: value }));
+  }
+
+  async function saveProfile() {
+    if (!user) return;
+    setSaving(true);
+    setMessage("");
+    try {
+      const payload = {
+        ...profile,
+        displayName: name || profile.displayName || user.displayName || "Jailbreak member",
+        aura,
+        background,
+        butterflies,
+        sparkles,
+      };
+      const response = await fetch("/api/profile", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Profile save failed");
+      setName(payload.displayName);
+      pushToast("Profile saved to your account ✨");
+      setMessage("Saved. Your profile follows your account across devices.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Profile save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (isPending) return <section className="card jb-account"><p>Loading account…</p></section>;
+
+  if (!user) {
+    return (
+      <section className="card jb-account">
+        <p className="jb-kicker">CLAIM YOUR JAILBREAK</p>
+        <h3>{mode === "signup" ? "Create your profile" : "Welcome back"}</h3>
+        <p className="jb-muted">Keep browsing as a guest. Create an account when you're ready to own your profile, pet and style.</p>
+        <div className="jb-tabs">
+          <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => setMode("signup")}>Create account</button>
+          <button type="button" className={mode === "signin" ? "active" : ""} onClick={() => setMode("signin")}>Sign in</button>
+        </div>
+        <form className="jb-auth-form" onSubmit={submitAuth}>
+          {mode === "signup" ? (
+            <input value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="Your display name" maxLength={32} />
+          ) : null}
+          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" />
+          <input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (8+ characters)" />
+          <button className="go" type="submit" disabled={busy}>{busy ? "One moment…" : mode === "signup" ? "Create my account" : "Sign in"}</button>
+        </form>
+        {message ? <p className="jb-message">{message}</p> : null}
+      </section>
+    );
+  }
+
+  return (
+    <section className="card jb-account">
+      <p className="jb-kicker">YOUR ACCOUNT · {user.primaryEmail}</p>
+      <h3>Your profile, your world</h3>
+      <p className="jb-muted">This profile is saved to your account. Your public feed stays open to everyone.</p>
+
+      {!loaded ? <p>Loading your saved profile…</p> : (
+        <>
+          <label className="jb-field">
+            <span>Display name</span>
+            <input value={name} maxLength={32} onChange={(e) => { setName(e.target.value); update("displayName", e.target.value); }} />
+          </label>
+
+          <div className="jb-section-title">Your lane</div>
+          <div className="jb-role-grid">
+            <button type="button" className={profile.role === "creator" ? "jb-role selected" : "jb-role"} onClick={() => update("role", "creator")}>
+              <b>✨ Creator</b><span>Post videos, build your name and grow your crowd.</span>
+            </button>
+            <button type="button" className={profile.role === "discoverer" ? "jb-role selected" : "jb-role"} onClick={() => update("role", "discoverer")}>
+              <b>🌀 Discoverer</b><span>Find new loops, follow creators and collect discoveries.</span>
+            </button>
+          </div>
+
+          <div className="jb-pet-head">
+            <div><div className="jb-section-title">Microduck club</div><p className="jb-muted">Choose your companion or go solo. No pet is required.</p></div>
+            <button type="button" className={profile.petEnabled ? "jb-solo" : "jb-solo active"} onClick={() => update("petEnabled", !profile.petEnabled)}>{profile.petEnabled ? "Go solo" : "Choose a pet"}</button>
+          </div>
+
+          {profile.petEnabled ? (
+            <>
+              <div className="jb-pet-stage">
+                <div className={`jb-duck jb-duck-${profile.petId}`}>
+                  <span className="jb-duck-shine" />
+                  <span className="jb-duck-eye left" /><span className="jb-duck-eye right" />
+                  <span className="jb-duck-beak" /><span className="jb-duck-wing" />
+                  <span className="jb-duck-chain">✦</span>
+                </div>
+                <div className="jb-pet-copy"><b>{PETS.find((pet) => pet.id === profile.petId)?.title || "Mochi"}</b><span>Level {profile.petLevel} · {profile.petXp} XP</span><small>Growing with your genuine Jailbreak activity.</small></div>
+              </div>
+              <div className="jb-pet-grid">
+                {PETS.map((pet) => (
+                  <button type="button" key={pet.id} className={profile.petId === pet.id ? "jb-pet-choice selected" : "jb-pet-choice"} onClick={() => update("petId", pet.id)}>
+                    <span>{pet.glyph}</span><b>{pet.title}</b><small>{pet.detail}</small>
+                  </button>
+                ))}
+              </div>
+              <label className="jb-field"><span>Name your Microduck</span><input value={profile.petName} maxLength={18} onChange={(e) => update("petName", e.target.value)} /></label>
+
+              <div className="jb-section-title">The wardrobe</div>
+              <div className="jb-outfits">
+                {OUTFITS.map((fit) => (
+                  <button type="button" key={fit.id} disabled={fit.locked} className={profile.outfitId === fit.id ? "jb-outfit selected" : "jb-outfit"} onClick={() => update("outfitId", fit.id)}>
+                    <span className="jb-fit-icon">🧥</span><b>{fit.title}</b><small>{fit.locked ? `🔒 ${fit.detail}` : fit.detail}</small>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="jb-solo-state"><b>Independent energy.</b><span>Your profile and progression still work without a Microduck.</span></div>
+          )}
+
+          <div className="jb-section-title">Your style sync</div>
+          <div className="jb-style-row">
+            <label><span>Aura</span><select value={aura} onChange={(e) => setAura(e.target.value as "pink" | "gold" | "blue")}><option value="pink">Pink</option><option value="gold">Gold</option><option value="blue">Blue</option></select></label>
+            <label><span>World</span><select value={background} onChange={(e) => setBackground(e.target.value as "galaxy" | "clouds" | "neon")}><option value="galaxy">Galaxy</option><option value="clouds">Clouds</option><option value="neon">Neon</option></select></label>
+          </div>
+          <div className="jb-style-row">
+            <button type="button" className={butterflies ? "jb-toggle active" : "jb-toggle"} onClick={toggleButterflies}>🦋 Butterflies {butterflies ? "On" : "Off"}</button>
+            <button type="button" className={sparkles ? "jb-toggle active" : "jb-toggle"} onClick={toggleSparkles}>✨ Sparkles {sparkles ? "On" : "Off"}</button>
+          </div>
+          <label className="jb-field"><span>Name Drop</span><input value={profile.nameDrop} maxLength={80} placeholder="Your signature emojis / name style" onChange={(e) => update("nameDrop", e.target.value)} /></label>
+
+          <button className="go jb-save" type="button" disabled={saving} onClick={() => void saveProfile()}>{saving ? "Saving…" : "Save my profile"}</button>
+          {message ? <p className="jb-message">{message}</p> : null}
+        </>
+      )}
+    </section>
+  );
+}

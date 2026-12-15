@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { X } from "lucide-react";
 import { channelNow, fmt, initialOf, type Aura, type Background } from "@/lib/algo";
 import { useJail, type ClipMeta } from "@/lib/store";
+import { ProfileAccountHub } from "./profile-account-hub";
 
 const CHIPS = ["🦋", "✨", "💅", "🌙", "🌸"];
 const BACKGROUNDS: Background[] = ["galaxy", "clouds", "neon"];
@@ -410,6 +411,8 @@ export function ProfileSheet({
             ))}
           </div>
         </section>
+
+        <ProfileAccountHub />
 
         <div className="archive-head">
           <span>7-sec archive · {clips.length}</span>

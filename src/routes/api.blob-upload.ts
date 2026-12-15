@@ -66,7 +66,7 @@ async function enforceGuestUploadLimit(request: Request) {
     [ipHash, now, HOUR_MS],
   );
 
-  if (Number(result.rows[0]?.uploadCount ?? 0) > MAX_UPLOADS_PER_HOUR) {
+  if (Number(result[0]?.uploadCount ?? 0) > MAX_UPLOADS_PER_HOUR) {
     throw new Error("Upload limit reached. Try again in an hour.");
   }
 }

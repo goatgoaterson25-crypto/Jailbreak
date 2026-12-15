@@ -68,6 +68,9 @@ export function ProfileAccountHub() {
   const setAura = useJail((s) => s.setAura);
   const setBackground = useJail((s) => s.setBackground);
   const pushToast = useJail((s) => s.pushToast);
+  const setPetProfile = useJail((s) => s.setPetProfile);
+  const petLevel = useJail((s) => s.petLevel);
+  const petXp = useJail((s) => s.petXp);
 
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
@@ -95,10 +98,24 @@ export function ProfileAccountHub() {
         const saved = result.profile;
         if (saved) {
           setProfile({ ...STARTER, ...saved, displayName: saved.displayName || user.displayName || name });
+          setPetProfile({
+            petEnabled: saved.petEnabled ?? true,
+            petId: saved.petId ?? "microduck-classic",
+            petName: saved.petName ?? "Mochi",
+            petLevel: Math.max(saved.petLevel ?? 1, petLevel),
+            petXp: Math.max(saved.petXp ?? 0, petXp),
+          });
           if (saved.displayName) setName(saved.displayName);
           if (saved.aura) setAura(saved.aura);
           if (saved.background) setBackground(saved.background);
         } else {
+          setPetProfile({
+            petEnabled: true,
+            petId: "microduck-classic",
+            petName: "Mochi",
+            petLevel,
+            petXp,
+          });
           setProfile((current) => ({
             ...current,
             displayName: user.displayName || name,
@@ -156,6 +173,9 @@ export function ProfileAccountHub() {
 
   function update<K extends keyof SavedProfile>(key: K, value: SavedProfile[K]) {
     setProfile((current) => ({ ...current, [key]: value }));
+    if (key === "petEnabled" || key === "petId" || key === "petName") {
+      setPetProfile({ ...profile, [key]: value } as Partial<SavedProfile>);
+    }
   }
 
   async function saveProfile() {
@@ -165,6 +185,8 @@ export function ProfileAccountHub() {
     try {
       const payload = {
         ...profile,
+        petLevel,
+        petXp,
         displayName: name || profile.displayName || user.displayName || "Jailbreak member",
         aura,
         background,
@@ -250,7 +272,7 @@ export function ProfileAccountHub() {
                   <span className="jb-duck-wing" />
                   <span className="jb-duck-chain">✦</span>
                 </div>
-                <div className="jb-pet-copy"><b>{PETS.find((pet) => pet.id === profile.petId)?.title || "Mochi"}</b><span>Level {profile.petLevel} · {profile.petXp} XP</span><small>Growing with your genuine Jailbreak activity.</small></div>
+                <div className="jb-pet-copy"><b>{PETS.find((pet) => pet.id === profile.petId)?.title || "Mochi"}</b><span>Level {petLevel} · {petXp} XP</span><small>Growing with your genuine Jailbreak activity.</small></div>
               </div>
               <div className="jb-pet-grid">
                 {PETS.map((pet) => (

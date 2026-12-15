@@ -122,7 +122,7 @@ export const Route = createFileRoute("/api/avatar-upload")({
                 allowedContentTypes: ["image/jpeg"],
                 maximumSizeInBytes: MAX_BYTES,
                 validUntil: Date.now() + 10 * 60 * 1000,
-                addRandomSuffix: false,
+                addRandomSuffix: true,
                 tokenPayload: JSON.stringify(payload),
               };
             },

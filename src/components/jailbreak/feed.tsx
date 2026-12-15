@@ -178,6 +178,7 @@ export function Feed() {
     const id = clipIdRef.current;
     if (!id) return;
     gesture.current.held = true;
+    useJail.getState().reactPet("excited");
     likeClip(id, 1);
     const red = useJail.getState().follows.includes(creatorRef.current);
     spawnHeart(pointRef.current.x, pointRef.current.y, red);

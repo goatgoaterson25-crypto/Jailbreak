@@ -27,6 +27,14 @@ export type Toast = { id: number; text: string };
 
 type Mode = "upload" | "feed";
 export type OnboardingChoice = "creator" | "discoverer" | null;
+export type PetMood = "idle" | "excited" | "celebrate" | "curious";
+export type PetProfileState = {
+  petEnabled?: boolean;
+  petId?: string;
+  petName?: string;
+  petLevel?: number;
+  petXp?: number;
+};
 
 export type JailState = {
   ready: boolean;
@@ -59,6 +67,18 @@ export type JailState = {
   scrollCount: number;
   onboardingDismissed: boolean;
   onboardingChoice: OnboardingChoice;
+  petEnabled: boolean;
+  petId: string;
+  petName: string;
+  petLevel: number;
+  petXp: number;
+  petMood: PetMood;
+  petDismissed: boolean;
+  setPetProfile: (profile: PetProfileState) => void;
+  awardPetXp: (amount: number) => void;
+  reactPet: (mood: PetMood) => void;
+  dismissPetSession: () => void;
+  setPetMood: (mood: PetMood) => void;
   setAccountIdentity: (userId: string | null, displayName?: string | null) => void;
   recordSwipe: () => void;
   chooseOnboarding: (choice: Exclude<OnboardingChoice, null>) => void;
@@ -123,6 +143,11 @@ type Saved = {
   scrollCount?: number;
   onboardingDismissed?: boolean;
   onboardingChoice?: OnboardingChoice;
+  petEnabled?: boolean;
+  petId?: string;
+  petName?: string;
+  petLevel?: number;
+  petXp?: number;
 };
 
 const GUEST_ID_RE = /^guest_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -177,6 +202,11 @@ function persist(s: JailState) {
     scrollCount: s.scrollCount,
     onboardingDismissed: s.onboardingDismissed,
     onboardingChoice: s.onboardingChoice,
+    petEnabled: s.petEnabled,
+    petId: s.petId,
+    petName: s.petName,
+    petLevel: s.petLevel,
+    petXp: s.petXp,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -330,6 +360,11 @@ const seed: Omit<
   | "endView"
   | "pushToast"
   | "dismissToast"
+  | "setPetProfile"
+  | "awardPetXp"
+  | "reactPet"
+  | "dismissPetSession"
+  | "setPetMood"
 > = {
   ready: false,
   mode: "feed",
@@ -361,6 +396,13 @@ const seed: Omit<
   scrollCount: 0,
   onboardingDismissed: false,
   onboardingChoice: null,
+  petEnabled: false,
+  petId: "microduck-classic",
+  petName: "Mochi",
+  petLevel: 1,
+  petXp: 0,
+  petMood: "idle",
+  petDismissed: false,
 };
 
 export const useJail = create<JailState>((set, get) => ({
@@ -436,6 +478,15 @@ export const useJail = create<JailState>((set, get) => ({
           saved?.onboardingChoice === "creator" || saved?.onboardingChoice === "discoverer"
             ? saved.onboardingChoice
             : null,
+        petEnabled: Boolean(saved?.petEnabled),
+        petId: typeof saved?.petId === "string" ? saved.petId : "microduck-classic",
+        petName: typeof saved?.petName === "string" ? saved.petName : "Mochi",
+        petLevel: Math.max(1, Number(saved?.petLevel) || 1),
+        petXp: Math.max(0, Number(saved?.petXp) || 0),
+        petDismissed: (() => {
+          try { return sessionStorage.getItem("jailbreak.microduck-dismissed") === "1"; }
+          catch { return false; }
+        })(),
       };
     });
 
@@ -446,6 +497,29 @@ export const useJail = create<JailState>((set, get) => ({
   },
 
   setMode: (mode) => set({ mode }),
+
+  setPetProfile: (profile) => set((s) => ({
+    petEnabled: profile.petEnabled ?? s.petEnabled,
+    petId: profile.petId ?? s.petId,
+    petName: profile.petName ?? s.petName,
+    petLevel: Math.max(1, profile.petLevel ?? s.petLevel),
+    petXp: Math.max(0, profile.petXp ?? s.petXp),
+  })),
+
+  awardPetXp: (amount) => set((s) => {
+    if (!s.petEnabled || !Number.isFinite(amount) || amount <= 0) return s;
+    const petXp = s.petXp + Math.min(100, Math.floor(amount));
+    return { petXp, petLevel: Math.max(s.petLevel, Math.floor(petXp / 100) + 1) };
+  }),
+
+  reactPet: (mood) => set({ petMood: mood }),
+
+  setPetMood: (mood) => set({ petMood: mood }),
+
+  dismissPetSession: () => {
+    try { sessionStorage.setItem("jailbreak.microduck-dismissed", "1"); } catch {}
+    set({ petDismissed: true });
+  },
   setAccountIdentity: (userId, displayName) =>
     set((s) => {
       if (userId) {
@@ -464,7 +538,13 @@ export const useJail = create<JailState>((set, get) => ({
         avatar: null,
       };
     }),
-  recordSwipe: () => set((s) => ({ scrollCount: s.scrollCount + 1 })),
+  recordSwipe: () => set((s) => {
+    const petXp = s.petXp + (s.petEnabled ? 1 : 0);
+    return {
+      scrollCount: s.scrollCount + 1,
+      ...(s.petEnabled ? { petXp, petLevel: Math.max(s.petLevel, Math.floor(petXp / 100) + 1) } : {}),
+    };
+  }),
   chooseOnboarding: (choice) => set({ onboardingChoice: choice }),
   dismissOnboarding: () => set({ onboardingDismissed: true }),
 
@@ -604,8 +684,12 @@ export const useJail = create<JailState>((set, get) => ({
         nextToasts = toast(nextToasts, `you're queen of ${channel.toLowerCase()}`);
       }
 
+      const petXp = state.petXp + (state.petEnabled ? 25 : 0);
       return {
         clips,
+        petXp,
+        petLevel: Math.max(state.petLevel, Math.floor(petXp / 100) + 1),
+        petMood: state.petEnabled ? "celebrate" as const : state.petMood,
         urls: { ...state.urls, ...urls },
         mode: "feed" as Mode,
         treats,
@@ -713,8 +797,12 @@ export const useJail = create<JailState>((set, get) => ({
       if (!s.accountId || !creatorId || creatorId === s.meId || s.follows.includes(creatorId)) return s;
       const clip = s.clips.find((item) => item.creatorId === creatorId);
       const label = clip ? creatorLabel(s, clip) : "creator";
+      const petXp = s.petXp + (s.petEnabled ? 10 : 0);
       return {
         follows: [...s.follows, creatorId],
+        petXp,
+        petLevel: Math.max(s.petLevel, Math.floor(petXp / 100) + 1),
+        petMood: s.petEnabled ? "curious" as const : s.petMood,
         crowd: s.crowd + 1,
         toasts: toast(s.toasts, `Following ${label} 🦋`),
       };

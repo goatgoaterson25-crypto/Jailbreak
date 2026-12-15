@@ -3,6 +3,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useJail } from "@/lib/store";
 import { Feed } from "@/components/jailbreak/feed";
 import { UploadView } from "@/components/jailbreak/upload";
+import { MicroduckCompanion } from "@/components/jailbreak/microduck-companion";
 
 export function JailbreakApp() {
   const mode = useJail((s) => s.mode);
@@ -30,6 +31,7 @@ export function JailbreakApp() {
     <main className="app-root">
       <div className="stage">
         {mode === "feed" ? <Feed /> : <UploadView />}
+        <MicroduckCompanion />
         <div className="toasts" aria-live="polite">
           {toasts.map((item) => (
             <div className="toast" key={item.id}>

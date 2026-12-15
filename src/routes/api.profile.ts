@@ -75,6 +75,8 @@ export const Route = createFileRoute("/api/profile")({
           const petEnabled = body.petEnabled !== false;
           const petId = PETS.has(String(body.petId)) ? String(body.petId) : "microduck-classic";
           const petName = cleanText(body.petName, "Mochi", 18);
+          const petLevel = Math.max(1, Math.min(999, Math.floor(Number(body.petLevel) || 1)));
+          const petXp = Math.max(0, Math.min(999999, Math.floor(Number(body.petXp) || 0)));
           const outfitId = OUTFITS.has(String(body.outfitId)) ? String(body.outfitId) : "street-black";
           const aura = AURAS.has(String(body.aura)) ? String(body.aura) : "pink";
           const background = BACKGROUNDS.has(String(body.background)) ? String(body.background) : "galaxy";
@@ -87,16 +89,18 @@ export const Route = createFileRoute("/api/profile")({
           await sql.query(
             `INSERT INTO jailbreak_user_profiles (
               user_id, display_name, role, pet_enabled, pet_id, pet_name,
-              outfit_id, aura, background, butterflies, sparkles, name_drop,
+              pet_level, pet_xp, outfit_id, aura, background, butterflies, sparkles, name_drop,
               created_at, updated_at
             )
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$13)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$15)
             ON CONFLICT (user_id) DO UPDATE SET
               display_name = EXCLUDED.display_name,
               role = EXCLUDED.role,
               pet_enabled = EXCLUDED.pet_enabled,
               pet_id = EXCLUDED.pet_id,
               pet_name = EXCLUDED.pet_name,
+              pet_level = EXCLUDED.pet_level,
+              pet_xp = EXCLUDED.pet_xp,
               outfit_id = EXCLUDED.outfit_id,
               aura = EXCLUDED.aura,
               background = EXCLUDED.background,
@@ -106,7 +110,7 @@ export const Route = createFileRoute("/api/profile")({
               updated_at = EXCLUDED.updated_at`,
             [
               user.id, displayName, role, petEnabled, petId, petName,
-              outfitId, aura, background, butterflies, sparkles, nameDrop, now,
+              petLevel, petXp, outfitId, aura, background, butterflies, sparkles, nameDrop, now,
             ],
           );
 

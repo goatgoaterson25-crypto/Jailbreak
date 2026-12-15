@@ -13,8 +13,8 @@ export const Route = createFileRoute("/api/clips")({
           const clips = await sql.query(
             `SELECT
               id,
-              creator_id AS "creatorId",
-              creator_name AS "creatorName",
+              jailbreak_clips.creator_id AS "creatorId",
+              jailbreak_clips.creator_name AS "creatorName",
               channel,
               created_at AS "createdAt",
               expires_at AS "expiresAt",

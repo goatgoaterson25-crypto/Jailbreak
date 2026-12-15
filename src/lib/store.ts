@@ -26,6 +26,7 @@ export type ClipMeta = {
 export type Toast = { id: number; text: string };
 
 type Mode = "upload" | "feed";
+export type OnboardingChoice = "creator" | "discoverer" | null;
 
 export type JailState = {
   ready: boolean;
@@ -54,6 +55,12 @@ export type JailState = {
   avatar: string | null;
   toasts: Toast[];
   hydrated: boolean;
+  scrollCount: number;
+  onboardingDismissed: boolean;
+  onboardingChoice: OnboardingChoice;
+  recordSwipe: () => void;
+  chooseOnboarding: (choice: Exclude<OnboardingChoice, null>) => void;
+  dismissOnboarding: () => void;
   boot: () => Promise<void>;
   setMode: (mode: Mode) => void;
   addFiles: (files: File[]) => Promise<void>;
@@ -109,6 +116,9 @@ type Saved = {
   clips?: ClipMeta[];
   avatar?: string | null;
   mode?: Mode;
+  scrollCount?: number;
+  onboardingDismissed?: boolean;
+  onboardingChoice?: OnboardingChoice;
 };
 
 function loadSaved(): Saved | null {
@@ -147,6 +157,9 @@ function persist(s: JailState) {
     clips: s.clips,
     avatar: s.avatar,
     mode: s.mode,
+    scrollCount: s.scrollCount,
+    onboardingDismissed: s.onboardingDismissed,
+    onboardingChoice: s.onboardingChoice,
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -278,6 +291,9 @@ async function refreshPublicClips(
 const seed: Omit<
   JailState,
   | "boot"
+  | "recordSwipe"
+  | "chooseOnboarding"
+  | "dismissOnboarding"
   | "setMode"
   | "addFiles"
   | "setName"
@@ -295,7 +311,7 @@ const seed: Omit<
   | "dismissToast"
 > = {
   ready: false,
-  mode: "upload",
+  mode: "feed",
   meId: "local",
   name: "anya 🦋✨",
   aura: "pink",
@@ -320,6 +336,9 @@ const seed: Omit<
   avatar: null,
   toasts: [],
   hydrated: false,
+  scrollCount: 0,
+  onboardingDismissed: false,
+  onboardingChoice: null,
 };
 
 export const useJail = create<JailState>((set, get) => ({
@@ -342,7 +361,7 @@ export const useJail = create<JailState>((set, get) => ({
       const queen = electPatch(clips, meId, Boolean(saved?.isQueen), Number(saved?.queenCount) || 0);
       const mode: Mode =
         clips.length === 0
-          ? "upload"
+          ? "feed"
           : extra.length
             ? current.mode
             : saved?.mode === "upload"
@@ -378,6 +397,12 @@ export const useJail = create<JailState>((set, get) => ({
         avatar: typeof saved?.avatar === "string" ? saved.avatar : current.avatar,
         toasts: current.toasts,
         mode,
+        scrollCount: Math.max(0, Number(saved?.scrollCount) || 0),
+        onboardingDismissed: Boolean(saved?.onboardingDismissed),
+        onboardingChoice:
+          saved?.onboardingChoice === "creator" || saved?.onboardingChoice === "discoverer"
+            ? saved.onboardingChoice
+            : null,
       };
     });
 
@@ -388,6 +413,9 @@ export const useJail = create<JailState>((set, get) => ({
   },
 
   setMode: (mode) => set({ mode }),
+  recordSwipe: () => set((s) => ({ scrollCount: s.scrollCount + 1 })),
+  chooseOnboarding: (choice) => set({ onboardingChoice: choice }),
+  dismissOnboarding: () => set({ onboardingDismissed: true }),
 
   addFiles: async (files) => {
     const videos = files.filter(isVideo);

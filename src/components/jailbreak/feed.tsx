@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type WheelEvent as ReactWheelEvent } from "react";
 import { fmt } from "@/lib/algo";
+import { authEnabled } from "@/lib/auth/client";
+import { SignInButtons } from "@/lib/auth/gates";
 import { useJail } from "@/lib/store";
 import { AuraOrb, Overlays, ProfileSheet } from "@/components/jailbreak/profile";
 
@@ -39,6 +41,9 @@ export function Feed() {
   const sparkles = useJail((s) => s.sparkles);
   const filterOn = useJail((s) => s.filterOn);
   const heartsSent = useJail((s) => s.heartsSent);
+  const scrollCount = useJail((s) => s.scrollCount);
+  const onboardingDismissed = useJail((s) => s.onboardingDismissed);
+  const onboardingChoice = useJail((s) => s.onboardingChoice);
 
   const now = Date.now();
   const playable = clips.filter((c) => !c.buried && c.expiresAt > now && urls[c.id]);
@@ -181,6 +186,7 @@ export function Feed() {
     }
     const id = list[next]?.id;
     if (!id) return;
+    if (dir === 1) useJail.getState().recordSwipe();
     setActiveId(id);
     setGlitchId(id);
     window.setTimeout(() => setGlitchId((current) => (current === id ? null : current)), 340);
@@ -501,6 +507,68 @@ export function Feed() {
           💸
         </span>
       ))}
+
+      {scrollCount >= 20 && !onboardingDismissed ? (
+        <aside className="onboarding-card" aria-label="Your Jailbreak experience">
+          <button
+            className="onboarding-close"
+            type="button"
+            aria-label="Dismiss invitation"
+            onClick={() => useJail.getState().dismissOnboarding()}
+          >
+            ×
+          </button>
+          <p className="onboarding-eyebrow">YOUR JAILBREAK</p>
+          <h2>I'm comfortable with...</h2>
+          <p className="onboarding-copy">
+            How do you want to experience Jailbreak? You can change your mind anytime.
+          </p>
+          <div className="onboarding-choices">
+            <button
+              type="button"
+              className={onboardingChoice === "creator" ? "onboarding-choice selected" : "onboarding-choice"}
+              aria-pressed={onboardingChoice === "creator"}
+              onClick={() => useJail.getState().chooseOnboarding("creator")}
+            >
+              <span>✨</span>
+              <b>Being an influencer and posting content.</b>
+              <small>Build a profile and make this space yours.</small>
+            </button>
+            <button
+              type="button"
+              className={onboardingChoice === "discoverer" ? "onboarding-choice selected" : "onboarding-choice"}
+              aria-pressed={onboardingChoice === "discoverer"}
+              onClick={() => {
+                useJail.getState().chooseOnboarding("discoverer");
+                useJail.getState().dismissOnboarding();
+              }}
+            >
+              <span>🌀</span>
+              <b>Being a certified doom scroller and discovering new content.</b>
+              <small>No pressure to post. Keep discovering.</small>
+            </button>
+          </div>
+          {onboardingChoice === "creator" ? (
+            <div className="onboarding-signin">
+              <p>Ready to claim your creator space?</p>
+              {authEnabled ? (
+                <SignInButtons />
+              ) : (
+                <p className="onboarding-note">
+                  Creator account setup isn't enabled in this build. Keep exploring for now.
+                </p>
+              )}
+            </div>
+          ) : null}
+          <button
+            type="button"
+            className="onboarding-continue"
+            onClick={() => useJail.getState().dismissOnboarding()}
+          >
+            Not ready? That's okay. Keep exploring.
+          </button>
+        </aside>
+      ) : null}
 
       <ProfileSheet
         open={profile}

@@ -2,8 +2,11 @@ import { useState } from "react";
 import { Upload } from "lucide-react";
 import { channelNow, fmt } from "@/lib/algo";
 import { useJail } from "@/lib/store";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { ProfileAccountHub } from "./profile-account-hub";
 
 export function UploadView() {
+  const { user, isPending } = useCurrentUserState();
   const clips = useJail((s) => s.clips);
   const urls = useJail((s) => s.urls);
   const totalHearts = useJail((s) => s.totalHearts);
@@ -14,6 +17,20 @@ export function UploadView() {
   const channel = channelNow();
   const ready = clips.length > 0 && !busy;
   const first = totalHearts === 0;
+
+  if (isPending) {
+    return <section className="upload"><p>Checking your account…</p></section>;
+  }
+  if (!user) {
+    return (
+      <section className="upload">
+        <h1 className="headline">Your creator era starts with an account.</h1>
+        <p className="dek">Browsing and liking stay free. Create an account to post videos.</p>
+        <ProfileAccountHub />
+        <button className="ghost" type="button" onClick={() => setMode("feed")}>Back to scrolling</button>
+      </section>
+    );
+  }
 
   async function onFiles(list: FileList | null) {
     const files = Array.from(list ?? []);

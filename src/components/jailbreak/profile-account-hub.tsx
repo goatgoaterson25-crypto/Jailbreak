@@ -140,7 +140,14 @@ export function ProfileAccountHub() {
         });
         if (result.error) throw new Error(result.error.message || "Sign-in failed");
       }
-      setMessage("Account connected. Your profile is ready to claim.");
+      const sessionResult = await authClient.getSession();
+      if (sessionResult.error || !sessionResult.data?.user?.id) {
+        throw new Error(
+          sessionResult.error?.message ||
+          "Authentication returned, but no active session was found. Please try signing in."
+        );
+      }
+      setMessage("Account verified. Loading your profile…");
       window.location.reload();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not authenticate");

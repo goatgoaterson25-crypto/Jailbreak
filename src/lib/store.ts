@@ -75,6 +75,7 @@ export type JailState = {
   toggleFilter: () => void;
   setAvatar: (image: Blob) => Promise<void>;
   spam: (clipId: string, n?: number) => void;
+  followCreator: (creatorId: string) => void;
   beginView: (clipId: string) => void;
   endView: (clipId: string, watchMs: number, completed: boolean) => void;
   pushToast: (text: string) => void;
@@ -324,6 +325,7 @@ const seed: Omit<
   | "toggleFilter"
   | "setAvatar"
   | "spam"
+  | "followCreator"
   | "beginView"
   | "endView"
   | "pushToast"
@@ -467,6 +469,10 @@ export const useJail = create<JailState>((set, get) => ({
   dismissOnboarding: () => set({ onboardingDismissed: true }),
 
   addFiles: async (files) => {
+    if (!get().accountId) {
+      get().pushToast("Create an account before posting videos");
+      return;
+    }
     const videos = files.filter(isVideo);
     if (!videos.length) {
       get().pushToast("pick a video from your camera roll");
@@ -673,15 +679,7 @@ export const useJail = create<JailState>((set, get) => ({
       const clip = s.clips.find((c) => c.id === clipId);
       if (!clip || n <= 0) return s;
       const heartsSent = { ...s.heartsSent, [clip.creatorId]: (s.heartsSent[clip.creatorId] ?? 0) + n };
-      const follows = new Set(s.follows);
-      let crowd = s.crowd;
       let toasts = s.toasts;
-      if (n > 0 && clip.creatorId !== s.meId && !follows.has(clip.creatorId)) {
-        follows.add(clip.creatorId);
-        crowd += 1;
-        const label = creatorLabel(s, clip);
-        toasts = toast(toasts, label.includes("🦋") ? `Following ${label}` : `Following ${label} 🦋`);
-      }
       let treats = s.treats;
       let heartsSinceTreat = s.heartsSinceTreat + n;
       while (heartsSinceTreat >= 50 && treats < 3) {
@@ -701,14 +699,24 @@ export const useJail = create<JailState>((set, get) => ({
         totalHearts: s.totalHearts + n,
         heartsSinceTreat,
         treats,
-        crowd,
-        follows: [...follows],
         heartsSent,
         toasts: nextToasts,
         moneyGun: unlocked.moneyGun,
         filterUnlocked: unlocked.filterUnlocked,
         filterOn: unlocked.filterOn,
         ...queen,
+      };
+    }),
+
+  followCreator: (creatorId) =>
+    set((s) => {
+      if (!s.accountId || !creatorId || creatorId === s.meId || s.follows.includes(creatorId)) return s;
+      const clip = s.clips.find((item) => item.creatorId === creatorId);
+      const label = clip ? creatorLabel(s, clip) : "creator";
+      return {
+        follows: [...s.follows, creatorId],
+        crowd: s.crowd + 1,
+        toasts: toast(s.toasts, `Following ${label} 🦋`),
       };
     }),
 

@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { channelNow, fmt, initialOf, type Aura, type Background } from "@/lib/algo";
 import { useJail, type ClipMeta } from "@/lib/store";
 import { ProfileAccountHub } from "./profile-account-hub";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 const CHIPS = ["🦋", "✨", "💅", "🌙", "🌸"];
 const BACKGROUNDS: Background[] = ["galaxy", "clouds", "neon"];
@@ -219,6 +220,7 @@ export function ProfileSheet({
   onAdd: () => void;
   onJump: (id: string) => void;
 }) {
+  const { user, isPending } = useCurrentUserState();
   const name = useJail((s) => s.name);
   const setName = useJail((s) => s.setName);
   const addEmoji = useJail((s) => s.addEmoji);
@@ -273,6 +275,35 @@ export function ProfileSheet({
     if (axis === "x" && dx > 80) onClose();
   }
 
+  if (isPending) {
+    return (
+      <div className={open ? "sheet open" : "sheet"} aria-hidden={!open}>
+        <div className="sheet-scroll">
+          <div className="sheet-bar"><span className="pill">Your account</span></div>
+          <section className="card jb-account"><p>Checking your account…</p></section>
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className={open ? "sheet open" : "sheet"} aria-hidden={!open}>
+        <div className={`mesh mesh-${background}`} aria-hidden>
+          <span className="blob b1" /><span className="blob b2" />
+        </div>
+        <div className="sheet-scroll">
+          <div className="sheet-bar">
+            <span className="pill">Your Jailbreak starts here</span>
+            <button className="icon-btn" type="button" aria-label="Close profile" onClick={onClose}><X size={18} /></button>
+          </div>
+          <ProfileAccountHub />
+          <button className="ghost" type="button" onClick={onClose}>Keep exploring</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={open ? "sheet open" : "sheet"}
@@ -306,6 +337,8 @@ export function ProfileSheet({
             <X size={18} />
           </button>
         </div>
+
+        <ProfileAccountHub />
 
         <div className="who">
           <AuraOrb size="lg" queen={isQueen} label="Change profile photo" />
@@ -411,8 +444,6 @@ export function ProfileSheet({
             ))}
           </div>
         </section>
-
-        <ProfileAccountHub />
 
         <div className="archive-head">
           <span>7-sec archive · {clips.length}</span>

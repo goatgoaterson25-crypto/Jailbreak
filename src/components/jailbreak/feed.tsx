@@ -32,6 +32,7 @@ export function Feed() {
   const urls = useJail((s) => s.urls);
   const name = useJail((s) => s.name);
   const meId = useJail((s) => s.meId);
+  const accountId = useJail((s) => s.accountId);
   const follows = useJail((s) => s.follows);
   const queenCount = useJail((s) => s.queenCount);
   const isQueen = useJail((s) => s.isQueen);
@@ -142,11 +143,44 @@ export function Feed() {
     moneyTimer.current = null;
   }
 
+  function likeClip(id: string, amount = 1) {
+    const beforeState = useJail.getState();
+    const clip = beforeState.clips.find((item) => item.id === id);
+    if (!clip) return;
+    const creatorId = clip.creatorId;
+    const before = beforeState.heartsSent[creatorId] ?? 0;
+    beforeState.spam(id, amount);
+    const afterState = useJail.getState();
+    const after = afterState.heartsSent[creatorId] ?? 0;
+
+    if (before < 10 && after >= 10 && creatorId !== afterState.meId &&
+        !afterState.follows.includes(creatorId)) {
+      if (afterState.accountId) {
+        afterState.followCreator(creatorId);
+      } else {
+        try {
+          window.sessionStorage.setItem("jailbreak.pending-follow", creatorId);
+        } catch {}
+        setProfile(true);
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (!accountId) return;
+    try {
+      const pending = window.sessionStorage.getItem("jailbreak.pending-follow");
+      if (!pending) return;
+      window.sessionStorage.removeItem("jailbreak.pending-follow");
+      useJail.getState().followCreator(pending);
+    } catch {}
+  }, [accountId]);
+
   function pump() {
     const id = clipIdRef.current;
     if (!id) return;
     gesture.current.held = true;
-    useJail.getState().spam(id, 1);
+    likeClip(id, 1);
     const red = useJail.getState().follows.includes(creatorRef.current);
     spawnHeart(pointRef.current.x, pointRef.current.y, red);
     if (useJail.getState().moneyGun && pointers.current.size >= 2) burstMoney(2);
@@ -165,13 +199,13 @@ export function Feed() {
     if (moneyTimer.current) return;
     burstMoney(10);
     const id = clipIdRef.current;
-    if (id) useJail.getState().spam(id, 1);
+    if (id) likeClip(id, 1);
     spawnHeart(pointRef.current.x, pointRef.current.y, true);
     moneyTimer.current = window.setInterval(() => {
       burstMoney(4);
       const id = clipIdRef.current;
       if (!id) return;
-      useJail.getState().spam(id, 1);
+      likeClip(id, 1);
       spawnHeart(pointRef.current.x, pointRef.current.y, true);
       buzz(10);
     }, 200);
@@ -268,7 +302,7 @@ export function Feed() {
     else if (axis === "y" && dy > 68) go(-1);
     else if (axis === "x" && dx < -80) setProfile(true);
     else if (!held && !moved && dt < 480 && clipIdRef.current) {
-      useJail.getState().spam(clipIdRef.current, 1);
+      likeClip(clipIdRef.current, 1);
       const red = useJail.getState().follows.includes(creatorRef.current);
       spawnHeart(pointRef.current.x, pointRef.current.y, red);
       buzz(10);

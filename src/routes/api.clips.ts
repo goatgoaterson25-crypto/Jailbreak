@@ -14,7 +14,10 @@ export const Route = createFileRoute("/api/clips")({
             `SELECT
               id,
               jailbreak_clips.creator_id AS "creatorId",
-              jailbreak_clips.creator_name AS "creatorName",
+              COALESCE(
+                '@' || NULLIF(user_profiles.handle, ''),
+                jailbreak_clips.creator_name
+              ) AS "creatorName",
               channel,
               created_at AS "createdAt",
               expires_at AS "expiresAt",
@@ -30,6 +33,8 @@ export const Route = createFileRoute("/api/clips")({
             FROM jailbreak_clips
             LEFT JOIN jailbreak_profiles AS profiles
               ON profiles.creator_id = jailbreak_clips.creator_id
+            LEFT JOIN jailbreak_user_profiles AS user_profiles
+              ON user_profiles.user_id = jailbreak_clips.creator_id
             WHERE buried = FALSE
               AND expires_at > $1
             ORDER BY created_at DESC

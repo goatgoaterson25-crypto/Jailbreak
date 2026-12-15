@@ -69,7 +69,7 @@ export function Feed() {
 
   const clip = visible[index];
   const followed = clip ? follows.includes(clip.creatorId) : false;
-  const displayName = clip ? (clip.creatorId === meId ? name : clip.creatorName) : name;
+  const displayName = clip ? clip.creatorName : name;
 
   const stageRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);

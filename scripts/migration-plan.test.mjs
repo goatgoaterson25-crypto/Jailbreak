@@ -67,6 +67,7 @@ test("the auth schema ships outside the globbed directory", () => {
       "0004_profile_avatars.sql",
       "0005_auth.sql",
       "0006_user_profiles_pets.sql",
+      "0007_user_profile_handles.sql",
     ],
   );
   assert.equal(topLevel.includes("0001_auth.sql"), false);

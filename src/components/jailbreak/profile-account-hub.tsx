@@ -15,6 +15,7 @@ type PetId =
 type OutfitId = "street-black" | "cloud-runner" | "neon-night" | "royal-glow";
 
 type SavedProfile = {
+  handle: string;
   displayName: string;
   role: Role;
   petEnabled: boolean;
@@ -31,6 +32,7 @@ type SavedProfile = {
 };
 
 const STARTER: SavedProfile = {
+  handle: "",
   displayName: "",
   role: "discoverer",
   petEnabled: true,
@@ -123,6 +125,7 @@ export function ProfileAccountHub() {
           });
           setProfile((current) => ({
             ...current,
+            handle: `member_${user.id.toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8).padStart(8, "0")}`,
             displayName: user.displayName || name,
             aura,
             background,
@@ -250,7 +253,26 @@ export function ProfileAccountHub() {
 
   return (
     <section className="card jb-account">
-      <p className="jb-kicker">YOUR ACCOUNT · {user.primaryEmail}</p>
+      <p className="jb-kicker">YOUR ACCOUNT</p>
+      <label className="jb-field">
+        Public handle
+        <span className="jb-muted">This is what people see on your videos.</span>
+        <span className="jb-handle-input">
+          <span aria-hidden="true">@</span>
+          <input
+            value={profile.handle}
+            maxLength={20}
+            minLength={3}
+            autoComplete="off"
+            spellCheck={false}
+            aria-label="Public handle"
+            onChange={(event) =>
+              update("handle", event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20))
+            }
+            placeholder="your_handle"
+          />
+        </span>
+      </label>
       <h3>Your profile, your world</h3>
       <p className="jb-muted">This profile is saved to your account. Your public feed stays open to everyone.</p>
 

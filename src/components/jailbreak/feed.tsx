@@ -34,10 +34,8 @@ export function Feed() {
   const meId = useJail((s) => s.meId);
   const accountId = useJail((s) => s.accountId);
   const follows = useJail((s) => s.follows);
-  const queenCount = useJail((s) => s.queenCount);
   const isQueen = useJail((s) => s.isQueen);
   const totalHearts = useJail((s) => s.totalHearts);
-  const treats = useJail((s) => s.treats);
   const butterflies = useJail((s) => s.butterflies);
   const sparkles = useJail((s) => s.sparkles);
   const filterOn = useJail((s) => s.filterOn);
@@ -466,17 +464,7 @@ export function Feed() {
 
       <div className={ui || profile ? "chrome" : "chrome dim"}>
         <div className="chrome-top">
-          <div className="pill treats" aria-label={`${treats} of 3 treats`}>
-            <span aria-hidden>🐱</span>
-            {[0, 1, 2].map((i) => (
-              <span key={i} className={i < treats ? "fish on" : "fish"} aria-hidden>
-                🐟
-              </span>
-            ))}
-          </div>
           <div className="pill top-stats" data-hearts={clip.hearts} data-total={totalHearts}>
-            <span>👑 queen x{queenCount}</span>
-            <span className="sep" aria-hidden />
             <span className={followed ? "followed" : undefined}>
               {followed ? "❤️" : "💗"} <b key={clip.hearts} className="bump">{fmt(clip.hearts)}</b>
             </span>

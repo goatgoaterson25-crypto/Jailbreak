@@ -67,8 +67,6 @@ export function ProfileAccountHub() {
   const setName = useJail((s) => s.setName);
   const setAura = useJail((s) => s.setAura);
   const setBackground = useJail((s) => s.setBackground);
-  const toggleButterflies = useJail((s) => s.toggleButterflies);
-  const toggleSparkles = useJail((s) => s.toggleSparkles);
   const pushToast = useJail((s) => s.pushToast);
 
   const [mode, setMode] = useState<"signin" | "signup">("signup");
@@ -224,11 +222,6 @@ export function ProfileAccountHub() {
 
       {!loaded ? <p>Loading your saved profile…</p> : (
         <>
-          <label className="jb-field">
-            <span>Display name</span>
-            <input value={name} maxLength={32} onChange={(e) => { setName(e.target.value); update("displayName", e.target.value); }} />
-          </label>
-
           <div className="jb-section-title">Your lane</div>
           <div className="jb-role-grid">
             <button type="button" className={profile.role === "creator" ? "jb-role selected" : "jb-role"} onClick={() => update("role", "creator")}>
@@ -248,9 +241,13 @@ export function ProfileAccountHub() {
             <>
               <div className="jb-pet-stage">
                 <div className={`jb-duck jb-duck-${profile.petId}`}>
+                  <span className="jb-duck-headphones" />
+                  <span className="jb-duck-crown">♛</span>
                   <span className="jb-duck-shine" />
                   <span className="jb-duck-eye left" /><span className="jb-duck-eye right" />
-                  <span className="jb-duck-beak" /><span className="jb-duck-wing" />
+                  <span className="jb-duck-beak" />
+                  <span className="jb-duck-hood" />
+                  <span className="jb-duck-wing" />
                   <span className="jb-duck-chain">✦</span>
                 </div>
                 <div className="jb-pet-copy"><b>{PETS.find((pet) => pet.id === profile.petId)?.title || "Mochi"}</b><span>Level {profile.petLevel} · {profile.petXp} XP</span><small>Growing with your genuine Jailbreak activity.</small></div>
@@ -277,15 +274,6 @@ export function ProfileAccountHub() {
             <div className="jb-solo-state"><b>Independent energy.</b><span>Your profile and progression still work without a Microduck.</span></div>
           )}
 
-          <div className="jb-section-title">Your style sync</div>
-          <div className="jb-style-row">
-            <label><span>Aura</span><select value={aura} onChange={(e) => setAura(e.target.value as "pink" | "gold" | "blue")}><option value="pink">Pink</option><option value="gold">Gold</option><option value="blue">Blue</option></select></label>
-            <label><span>World</span><select value={background} onChange={(e) => setBackground(e.target.value as "galaxy" | "clouds" | "neon")}><option value="galaxy">Galaxy</option><option value="clouds">Clouds</option><option value="neon">Neon</option></select></label>
-          </div>
-          <div className="jb-style-row">
-            <button type="button" className={butterflies ? "jb-toggle active" : "jb-toggle"} onClick={toggleButterflies}>🦋 Butterflies {butterflies ? "On" : "Off"}</button>
-            <button type="button" className={sparkles ? "jb-toggle active" : "jb-toggle"} onClick={toggleSparkles}>✨ Sparkles {sparkles ? "On" : "Off"}</button>
-          </div>
           <label className="jb-field"><span>Name Drop</span><input value={profile.nameDrop} maxLength={80} placeholder="Your signature emojis / name style" onChange={(e) => update("nameDrop", e.target.value)} /></label>
 
           <button className="go jb-save" type="button" disabled={saving} onClick={() => void saveProfile()}>{saving ? "Saving…" : "Save my profile"}</button>

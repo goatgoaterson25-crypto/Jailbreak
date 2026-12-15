@@ -338,8 +338,6 @@ export function ProfileSheet({
           </button>
         </div>
 
-        <ProfileAccountHub />
-
         <div className="who">
           <AuraOrb size="lg" queen={isQueen} label="Change profile photo" />
           <input
@@ -356,6 +354,8 @@ export function ProfileSheet({
             <span className="pill">👑 x{queenCount}</span>
           </div>
         </div>
+
+        <ProfileAccountHub />
 
         <section className="card">
           <h3>

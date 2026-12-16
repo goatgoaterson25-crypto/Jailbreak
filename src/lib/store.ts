@@ -321,14 +321,8 @@ async function refreshPublicClips(
 
     set((current) => {
       const ids = new Set(remote.map((clip) => clip.id));
-      // A successful server refresh is authoritative. Preserve local-only
-      // clips only when their video URL was actually recovered.
-      const clips = [
-        ...remote,
-        ...current.clips.filter(
-          (clip) => !ids.has(clip.id) && Boolean(current.urls[clip.id]),
-        ),
-      ].sort((a, b) => b.createdAt - a.createdAt);
+      const clips = [...remote, ...current.clips.filter((clip) => !ids.has(clip.id))]
+        .sort((a, b) => b.createdAt - a.createdAt);
       const urls = { ...current.urls };
       for (const clip of remote) urls[clip.id] = clip.videoUrl!;
       return {

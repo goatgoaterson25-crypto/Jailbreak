@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { authClient } from "@/lib/auth/client";
+import { authClient, signOut } from "@/lib/auth/client";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useJail } from "@/lib/store";
 import { PetAvatar } from "@/components/jailbreak/pet-avatar";
@@ -88,6 +88,7 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
   const [profile, setProfile] = useState<SavedProfile>(STARTER);
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -176,6 +177,17 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
       setMessage(error instanceof Error ? error.message : "Could not authenticate");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function logout() {
+    setSigningOut(true);
+    setMessage("");
+    try {
+      await signOut("/");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Sign-out failed. Please try again.");
+      setSigningOut(false);
     }
   }
 
@@ -342,7 +354,17 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
 
       ) : null}
 
-          <button className="go jb-save" type="button" disabled={saving} onClick={() => void saveProfile()}>{saving ? "Saving…" : "Save my profile"}</button>
+          {view === "account" ? (
+            <button
+              className="ghost jb-logout"
+              type="button"
+              disabled={signingOut}
+              onClick={() => void logout()}
+            >
+              {signingOut ? "Signing out…" : "Sign out"}
+            </button>
+          ) : null}
+          <button className="go jb-save" type="button" disabled={saving || signingOut} onClick={() => void saveProfile()}>{saving ? "Saving…" : "Save my profile"}</button>
           {message ? <p className="jb-message">{message}</p> : null}
     </section>
   );

@@ -27,7 +27,7 @@ export type Toast = { id: number; text: string };
 
 type Mode = "upload" | "feed";
 export type OnboardingChoice = "creator" | "discoverer" | null;
-export type PetMood = "idle" | "excited" | "celebrate" | "curious";
+export type PetMood = "idle" | "excited" | "celebrate" | "curious" | "sleepy" | "love" | "surprised" | "fire";
 export type PetProfileState = {
   petEnabled?: boolean;
   petId?: string;

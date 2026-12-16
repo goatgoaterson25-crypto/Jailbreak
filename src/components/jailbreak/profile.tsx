@@ -649,21 +649,6 @@ export function ProfileSheet({
           </button>
         </div>
 
-        <nav className="jb-destination-nav" aria-label="Jailbreak destinations">
-          {DESTINATIONS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={destination === item.id ? "jb-destination active" : "jb-destination"}
-              aria-current={destination === item.id ? "page" : undefined}
-              onClick={() => goTo(item.id)}
-            >
-              <span className="jb-destination-icon" aria-hidden>{item.icon}</span>
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
-
         {isPending ? (
           <section className="card jb-destination-content">
             <p>Checking your account…</p>

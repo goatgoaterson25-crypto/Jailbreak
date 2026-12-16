@@ -1606,3 +1606,147 @@
     animation: none !important;
   }
 }
+
+
+/* Jailbreak companion shared emotion upgrade */
+.jb-companion-paused,
+.jb-companion-paused *,
+.jb-companion-paused *::before,
+.jb-companion-paused *::after {
+  animation-play-state: paused !important;
+}
+
+.jb-companion .jb-duck-eye,
+.jb-companion .jb-puppy-eye,
+.jb-companion .jb-kitten-eye {
+  clip-path: inset(0 0 0 0 round 50%);
+  animation: jb-pet-blink-safe 5.2s ease-in-out infinite;
+}
+
+.jb-companion .jb-duck-eye.right,
+.jb-companion .jb-puppy-eye.right,
+.jb-companion .jb-kitten-eye.right {
+  animation-delay: .12s;
+}
+
+/* Blink changes the visible eyelid area, not transform.
+   This keeps expression transforms working on every Android device. */
+@keyframes jb-pet-blink-safe {
+  0%, 45%, 48%, 100% { clip-path: inset(0 0 0 0 round 50%); }
+  46.5% { clip-path: inset(47% 0 47% 0 round 50%); }
+}
+
+.jb-companion-sleepy .jb-companion-name {
+  opacity: .78;
+}
+.jb-companion .jb-duck.mood-sleepy .jb-duck-eye,
+.jb-companion .jb-pet-avatar.mood-sleepy .jb-puppy-eye,
+.jb-companion .jb-pet-avatar.mood-sleepy .jb-kitten-eye {
+  filter: brightness(.72);
+}
+.jb-companion-love {
+  filter: drop-shadow(0 0 10px rgba(255,125,190,.7))
+          drop-shadow(0 8px 14px rgba(0,0,0,.45));
+}
+.jb-companion .mood-love {
+  filter: drop-shadow(0 0 7px rgba(255,130,190,.8));
+}
+.jb-companion .jb-duck.mood-surprised .jb-duck-eye,
+.jb-companion .jb-pet-avatar.mood-surprised .jb-puppy-eye,
+.jb-companion .jb-pet-avatar.mood-surprised .jb-kitten-eye {
+  transform: scale(1.35);
+}
+.jb-companion-fire {
+  filter: drop-shadow(0 0 12px rgba(255,125,40,.9))
+          drop-shadow(0 8px 14px rgba(0,0,0,.45));
+}
+.jb-companion-fire .jb-companion-name {
+  border-color: #ffb35c;
+  box-shadow: 0 0 14px rgba(255,125,40,.55);
+}
+.jb-companion .jb-duck-beak {
+  width: 26px;
+  height: 14px;
+  border-radius: 48% 48% 62% 62%;
+  clip-path: none;
+  background: linear-gradient(180deg,#ffdc70,#ff9b24 65%,#e86b19);
+}
+
+.jb-logout {
+  width: 100%;
+  margin-top: .8rem;
+  border: 1px solid rgba(255,255,255,.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jb-companion .jb-duck-eye,
+  .jb-companion .jb-puppy-eye,
+  .jb-companion .jb-kitten-eye,
+  .jb-companion-love,
+  .jb-companion-fire {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* Jailbreak pet movement and distinct event reactions */
+.jb-companion .jb-duck {
+  animation: none;
+}
+.jb-companion .jb-duck.mood-celebrate,
+.jb-companion .jb-pet-avatar.mood-celebrate {
+  animation: none;
+}
+.jb-companion-idle {
+  animation: jb-companion-wander 3.8s ease-in-out infinite;
+}
+.jb-companion-celebrate {
+  animation: jb-companion-dance .38s ease-in-out 4;
+}
+.jb-companion-fire {
+  animation: jb-companion-fire-dance .32s ease-in-out 7;
+  filter: drop-shadow(0 0 13px rgba(255,125,40,.95))
+          drop-shadow(0 0 22px rgba(255,205,75,.5))
+          drop-shadow(0 8px 14px rgba(0,0,0,.45));
+}
+.jb-companion-fire .jb-companion-name {
+  color: #fff1b8;
+  border-color: #ffb35c;
+  box-shadow: 0 0 16px rgba(255,125,40,.72);
+}
+.jb-companion-surprised {
+  animation: jb-companion-tumble .72s cubic-bezier(.3,.8,.35,1) 1;
+}
+@keyframes jb-companion-wander {
+  0%, 100% { transform: translate(0,0) rotate(0); }
+  20% { transform: translate(-3px,-3px) rotate(-3deg); }
+  45% { transform: translate(2px,0) rotate(2deg); }
+  70% { transform: translate(4px,-2px) rotate(3deg); }
+}
+@keyframes jb-companion-dance {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  25% { transform: translateY(-8px) rotate(-8deg); }
+  50% { transform: translateY(-2px) rotate(0); }
+  75% { transform: translateY(-8px) rotate(8deg); }
+}
+@keyframes jb-companion-fire-dance {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+  25% { transform: translateY(-9px) rotate(-10deg) scale(1.03); }
+  50% { transform: translateY(-2px) rotate(0) scale(1); }
+  75% { transform: translateY(-9px) rotate(10deg) scale(1.03); }
+}
+@keyframes jb-companion-tumble {
+  0% { transform: rotate(0); }
+  35% { transform: rotate(105deg) translateY(-8px); }
+  68% { transform: rotate(205deg) translateY(1px); }
+  100% { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jb-companion-idle,
+  .jb-companion-celebrate,
+  .jb-companion-fire,
+  .jb-companion-surprised {
+    animation: none !important;
+  }
+}

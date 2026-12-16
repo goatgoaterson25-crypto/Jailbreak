@@ -191,7 +191,7 @@ export function Feed() {
     const after = afterState.heartsSent[creatorId] ?? 0;
 
     if (before < 10 && after >= 10) {
-      afterState.reactPet("celebrate");
+      afterState.reactPet("fire");
     }
 
     if (before < 10 && after >= 10 && creatorId !== afterState.meId &&
@@ -235,7 +235,10 @@ export function Feed() {
     const id = clipIdRef.current;
     if (!id) return;
     gesture.current.held = true;
-    useJail.getState().reactPet("excited");
+    const currentMood = useJail.getState().petMood;
+    if (currentMood !== "fire" && currentMood !== "celebrate") {
+      useJail.getState().reactPet("excited");
+    }
     likeClip(id, 1);
     const red = useJail.getState().follows.includes(creatorRef.current);
     spawnHeart(pointRef.current.x, pointRef.current.y, red);

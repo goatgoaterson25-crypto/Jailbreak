@@ -15,6 +15,7 @@ export function MicroduckCompanion() {
   const dismiss = useJail((s) => s.dismissPetSession);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [positionReady, setPositionReady] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
   const drag = useRef({
     pointerId: -1,
     startX: 0,
@@ -36,9 +37,18 @@ export function MicroduckCompanion() {
 
   useEffect(() => {
     if (mood === "idle") return;
-    const timer = window.setTimeout(() => setPetMood("idle"), 1500);
+    const duration = mood === "fire" ? 2400 : mood === "celebrate" ? 1500 : 1100;
+    const timer = window.setTimeout(() => setPetMood("idle"), duration);
     return () => window.clearTimeout(timer);
   }, [mood, setPetMood]);
+
+  useEffect(() => {
+    const syncVisibility = () => setPageVisible(document.visibilityState === "visible");
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => document.removeEventListener("visibilitychange", syncVisibility);
+  }, []);
+
 
   useEffect(() => {
     function resize() {
@@ -96,14 +106,14 @@ export function MicroduckCompanion() {
         return;
       }
     } else if (!wasArmed) {
-      setPetMood("excited");
+      setPetMood("surprised");
     }
   }
 
   return (
     <button
       type="button"
-      className={`jb-companion jb-companion-${mood}`}
+      className={`jb-companion jb-companion-${mood}${pageVisible ? "" : " jb-companion-paused"}`}
       style={{ left: position.x, top: position.y }}
       aria-label={`${petName || "Microduck"}. Hold and drag anywhere. Drop in the center to hide until next session.`}
       onPointerDown={down}

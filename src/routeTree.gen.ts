@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAvatarUploadRouteImport } from './routes/api.avatar-upload'
 import { Route as ApiBlobUploadRouteImport } from './routes/api.blob-upload'
 import { Route as ApiClipsRouteImport } from './routes/api.clips'
+import { Route as ApiCompetitionRouteImport } from './routes/api.competition'
 import { Route as ApiGuestIdentityRouteImport } from './routes/api.guest-identity'
 import { Route as ApiProfileRouteImport } from './routes/api.profile'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
@@ -37,6 +38,11 @@ const ApiClipsRoute = ApiClipsRouteImport.update({
   path: '/api/clips',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCompetitionRoute = ApiCompetitionRouteImport.update({
+  id: '/api/competition',
+  path: '/api/competition',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGuestIdentityRoute = ApiGuestIdentityRouteImport.update({
   id: '/api/guest-identity',
   path: '/api/guest-identity',
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/api/avatar-upload': typeof ApiAvatarUploadRoute
   '/api/blob-upload': typeof ApiBlobUploadRoute
   '/api/clips': typeof ApiClipsRoute
+  '/api/competition': typeof ApiCompetitionRoute
   '/api/guest-identity': typeof ApiGuestIdentityRoute
   '/api/profile': typeof ApiProfileRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/api/avatar-upload': typeof ApiAvatarUploadRoute
   '/api/blob-upload': typeof ApiBlobUploadRoute
   '/api/clips': typeof ApiClipsRoute
+  '/api/competition': typeof ApiCompetitionRoute
   '/api/guest-identity': typeof ApiGuestIdentityRoute
   '/api/profile': typeof ApiProfileRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/api/avatar-upload': typeof ApiAvatarUploadRoute
   '/api/blob-upload': typeof ApiBlobUploadRoute
   '/api/clips': typeof ApiClipsRoute
+  '/api/competition': typeof ApiCompetitionRoute
   '/api/guest-identity': typeof ApiGuestIdentityRoute
   '/api/profile': typeof ApiProfileRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/api/avatar-upload'
     | '/api/blob-upload'
     | '/api/clips'
+    | '/api/competition'
     | '/api/guest-identity'
     | '/api/profile'
     | '/api/auth/$'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/api/avatar-upload'
     | '/api/blob-upload'
     | '/api/clips'
+    | '/api/competition'
     | '/api/guest-identity'
     | '/api/profile'
     | '/api/auth/$'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/api/avatar-upload'
     | '/api/blob-upload'
     | '/api/clips'
+    | '/api/competition'
     | '/api/guest-identity'
     | '/api/profile'
     | '/api/auth/$'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   ApiAvatarUploadRoute: typeof ApiAvatarUploadRoute
   ApiBlobUploadRoute: typeof ApiBlobUploadRoute
   ApiClipsRoute: typeof ApiClipsRoute
+  ApiCompetitionRoute: typeof ApiCompetitionRoute
   ApiGuestIdentityRoute: typeof ApiGuestIdentityRoute
   ApiProfileRoute: typeof ApiProfileRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiClipsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/competition': {
+      id: '/api/competition'
+      path: '/api/competition'
+      fullPath: '/api/competition'
+      preLoaderRoute: typeof ApiCompetitionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/guest-identity': {
       id: '/api/guest-identity'
       path: '/api/guest-identity'
@@ -180,6 +200,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAvatarUploadRoute: ApiAvatarUploadRoute,
   ApiBlobUploadRoute: ApiBlobUploadRoute,
   ApiClipsRoute: ApiClipsRoute,
+  ApiCompetitionRoute: ApiCompetitionRoute,
   ApiGuestIdentityRoute: ApiGuestIdentityRoute,
   ApiProfileRoute: ApiProfileRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

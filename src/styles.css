@@ -1362,3 +1362,247 @@
 .jb-companion .mood-curious .jb-puppy-eye.right,.jb-companion .mood-curious .jb-kitten-eye.right,
 .jb-companion .mood-curious .jb-duck-eye.right{transform:translateY(-3px) scale(1.1)}
 @media(prefers-reduced-motion:reduce){.jb-pet-avatar{animation:none}}
+
+
+/* jb-pet-reaction-fix: mood classes live on the avatar itself */
+.jb-companion .jb-duck .jb-duck-eye,
+.jb-companion .jb-duck .jb-duck-beak,
+.jb-companion .jb-pet-avatar .jb-puppy-eye,
+.jb-companion .jb-pet-avatar .jb-kitten-eye {
+  transition: transform .18s ease, filter .18s ease;
+  transform-origin: center;
+}
+.jb-companion .jb-duck.mood-excited .jb-duck-eye,
+.jb-companion .jb-pet-avatar.mood-excited .jb-puppy-eye,
+.jb-companion .jb-pet-avatar.mood-excited .jb-kitten-eye {
+  transform: scale(1.3);
+  filter: drop-shadow(0 0 5px rgba(255,220,120,.9));
+}
+.jb-companion .jb-duck.mood-excited .jb-duck-beak {
+  transform: scale(1.2) translateY(2px);
+}
+.jb-companion .jb-duck.mood-curious .jb-duck-eye.right,
+.jb-companion .jb-pet-avatar.mood-curious .jb-puppy-eye.right,
+.jb-companion .jb-pet-avatar.mood-curious .jb-kitten-eye.right {
+  transform: translateY(-3px) scale(1.15);
+}
+.jb-companion .jb-duck.mood-celebrate {
+  animation: jb-duck-celebrate .42s ease-in-out 3;
+}
+.jb-companion .jb-pet-avatar.mood-celebrate {
+  animation: jb-pet-cheer .42s ease-in-out 3;
+}
+@keyframes jb-pet-cheer {
+  0%,100% { transform: translateY(0) rotate(0); }
+  25% { transform: translateY(-8px) rotate(-9deg); }
+  75% { transform: translateY(-8px) rotate(9deg); }
+}
+.jb-companion-progress-label {
+  display:block;
+  margin-top:2px;
+  color:#ffe7a6;
+  font-size:9px;
+  line-height:1.2;
+  font-weight:900;
+  text-shadow:0 1px 5px #090414;
+}
+.jb-companion-progress {
+  display:block;
+  width:48px;
+  height:4px;
+  margin-top:3px;
+  overflow:hidden;
+  border-radius:8px;
+  background:rgba(255,255,255,.22);
+}
+.jb-companion-progress > span {
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:linear-gradient(90deg,#ffad35,#fff0a3);
+  box-shadow:0 0 7px rgba(255,190,65,.8);
+  transition:width .2s ease;
+}
+@media(prefers-reduced-motion:reduce) {
+  .jb-companion .jb-duck,
+  .jb-companion .jb-pet-avatar,
+  .jb-companion .jb-duck .jb-duck-eye,
+  .jb-companion .jb-pet-avatar .jb-puppy-eye,
+  .jb-companion .jb-pet-avatar .jb-kitten-eye,
+  .jb-companion-progress > span {
+    animation:none !important;
+    transition:none !important;
+  }
+}
+
+
+/* Four-destination swipe panel */
+.jb-destination-nav {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .3rem;
+  padding: .55rem;
+  margin: 0 0 .8rem;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 16px;
+  background: rgba(8,8,16,.92);
+  backdrop-filter: blur(18px);
+}
+.jb-destination {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: .2rem;
+  min-width: 0;
+  min-height: 54px;
+  padding: .35rem .12rem;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: rgba(255,255,255,.68);
+  font-size: .53rem;
+  font-weight: 900;
+  letter-spacing: .025em;
+  line-height: 1.15;
+  text-align: center;
+}
+.jb-destination.active {
+  border-color: rgba(214,165,255,.5);
+  background: linear-gradient(145deg,rgba(180,115,255,.22),rgba(255,255,255,.06));
+  color: #fff;
+}
+.jb-destination-icon {
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+.jb-destination-content {
+  position: relative;
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+  padding-bottom: 1rem;
+}
+.jb-home-hero,
+.jb-destination-heading {
+  padding: 1.1rem;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 20px;
+  background: radial-gradient(circle at 85% 10%,rgba(151,91,255,.25),transparent 48%),linear-gradient(145deg,rgba(30,20,54,.94),rgba(8,12,28,.94));
+  color: #fff;
+}
+.jb-home-hero h2,
+.jb-destination-heading h2 {
+  margin: .2rem 0 .5rem;
+  font-size: 1.45rem;
+  line-height: 1.12;
+}
+.jb-home-hero p,
+.jb-destination-heading p {
+  font-size: .78rem;
+  line-height: 1.5;
+  opacity: .78;
+}
+.jb-home-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .6rem;
+}
+.jb-home-grid button {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+  min-height: 112px;
+  padding: .9rem;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 16px;
+  background: rgba(20,18,38,.8);
+  color: #fff;
+  text-align: left;
+}
+.jb-home-grid button > span {
+  font-size: 1.35rem;
+}
+.jb-home-grid button b {
+  font-size: .82rem;
+}
+.jb-home-grid button small {
+  font-size: .68rem;
+  line-height: 1.4;
+  opacity: .7;
+}
+.jb-close-bottom {
+  width: 100%;
+  margin: .6rem 0 1.5rem;
+}
+@media(max-width:360px) {
+  .jb-destination {
+    font-size: .46rem;
+  }
+  .jb-destination-nav {
+    gap: .12rem;
+    padding: .35rem;
+  }
+}
+
+
+/* Integration 20261216-110723: companion expression and celebration polish */
+.jb-companion .jb-duck-eye,
+.jb-companion .jb-puppy-eye,
+.jb-companion .jb-kitten-eye {
+  transform-origin: center;
+  animation: jb-pet-blink 5.2s ease-in-out infinite;
+}
+
+.jb-companion .jb-duck-eye.right,
+.jb-companion .jb-puppy-eye.right,
+.jb-companion .jb-kitten-eye.right {
+  animation-delay: .12s;
+}
+
+@keyframes jb-pet-blink {
+  0%, 45%, 48%, 100% { transform: scaleY(1); }
+  46.5% { transform: scaleY(.09); }
+}
+
+.jb-companion .mood-celebrate .jb-duck-wing {
+  transform-origin: 20% 50%;
+  animation: jb-pet-clap .22s ease-in-out 6;
+}
+
+.jb-companion .mood-celebrate .jb-puppy-paw,
+.jb-companion .mood-celebrate .jb-kitten-paw {
+  transform-origin: 50% 20%;
+  animation: jb-pet-clap .22s ease-in-out 6;
+}
+
+@keyframes jb-pet-clap {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(-20deg) translateY(-5px); }
+}
+
+.jb-companion-celebrate {
+  filter: drop-shadow(0 0 9px rgba(255,190,65,.85))
+          drop-shadow(0 8px 14px rgba(0,0,0,.45));
+}
+
+.jb-destination-nav-bottom {
+  position: sticky;
+  top: auto;
+  bottom: 0;
+  margin: .8rem 0;
+  box-shadow: 0 -8px 24px rgba(0,0,0,.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jb-companion .jb-duck-eye,
+  .jb-companion .jb-puppy-eye,
+  .jb-companion .jb-kitten-eye,
+  .jb-companion .mood-celebrate .jb-duck-wing,
+  .jb-companion .mood-celebrate .jb-puppy-paw,
+  .jb-companion .mood-celebrate .jb-kitten-paw {
+    animation: none !important;
+  }
+}

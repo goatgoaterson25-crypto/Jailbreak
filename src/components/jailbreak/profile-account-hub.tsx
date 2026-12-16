@@ -64,7 +64,7 @@ const OUTFITS: { id: OutfitId; title: string; detail: string; locked?: boolean }
   { id: "royal-glow", title: "Royal glow", detail: "Secret collection", locked: true },
 ];
 
-export function ProfileAccountHub() {
+export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pets" }) {
   const { user, isPending } = useCurrentUserState();
   const name = useJail((s) => s.name);
   const aura = useJail((s) => s.aura);
@@ -254,6 +254,8 @@ export function ProfileAccountHub() {
   return (
     <section className="card jb-account">
       <p className="jb-kicker">YOUR ACCOUNT</p>
+      {view === "account" ? (
+        <>
       <label className="jb-field">
         Public handle
         <span className="jb-muted">This is what people see on your videos.</span>
@@ -288,6 +290,13 @@ export function ProfileAccountHub() {
             </button>
           </div>
 
+        </>
+        )}
+        </>
+      ) : null}
+
+      {view === "pets" ? (
+        <>
           <div className="jb-pet-head">
             <div><div className="jb-section-title">Microduck club</div><p className="jb-muted">Choose your companion or go solo. No pet is required.</p></div>
             <button type="button" className={profile.petEnabled ? "jb-solo" : "jb-solo active"} onClick={() => update("petEnabled", !profile.petEnabled)}>{profile.petEnabled ? "Go solo" : "Choose a pet"}</button>
@@ -325,12 +334,16 @@ export function ProfileAccountHub() {
             <div className="jb-solo-state"><b>Independent energy.</b><span>Your profile and progression still work without a Microduck.</span></div>
           )}
 
+        </>
+      ) : null}
+
+      {view === "account" ? (
           <label className="jb-field"><span>Name Drop</span><input value={profile.nameDrop} maxLength={80} placeholder="Your signature emojis / name style" onChange={(e) => update("nameDrop", e.target.value)} /></label>
+
+      ) : null}
 
           <button className="go jb-save" type="button" disabled={saving} onClick={() => void saveProfile()}>{saving ? "Saving…" : "Save my profile"}</button>
           {message ? <p className="jb-message">{message}</p> : null}
-        </>
-      )}
     </section>
   );
 }

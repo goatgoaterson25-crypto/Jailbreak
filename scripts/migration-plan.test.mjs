@@ -68,6 +68,8 @@ test("the auth schema ships outside the globbed directory", () => {
       "0005_auth.sql",
       "0006_user_profiles_pets.sql",
       "0007_user_profile_handles.sql",
+      '0008_creator_competition.sql',
+      '0009_competition_rate_limits.sql',
     ],
   );
   assert.equal(topLevel.includes("0001_auth.sql"), false);
@@ -99,4 +101,15 @@ test("the copy check reads both files and catches an edit", () => {
   writeFileSync(join(root, "migrations", AUTH_MIGRATION), "create table t (x int);\n");
   const drifted = authSchemaCopy(root);
   assert.notEqual(drifted.copy, drifted.source);
+});
+
+test("competition rate-limit migration creates bounded per-account counters", () => {
+  const migration = readFileSync(
+    join(projectRoot(), "migrations", "0009_competition_rate_limits.sql"),
+    "utf8",
+  );
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS jailbreak_competition_rate_limits/);
+  assert.match(migration, /PRIMARY KEY \(user_id, action\)/);
+  assert.match(migration, /CHECK \(action IN \('credit', 'follow'\)\)/);
+  assert.match(migration, /CHECK \(request_count >= 0\)/);
 });

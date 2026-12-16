@@ -8,6 +8,8 @@ export function MicroduckCompanion() {
   const petId = useJail((s) => s.petId);
   const petName = useJail((s) => s.petName);
   const mood = useJail((s) => s.petMood);
+  const petLevel = useJail((s) => s.petLevel);
+  const petXp = useJail((s) => s.petXp);
   const dismissed = useJail((s) => s.petDismissed);
   const setPetMood = useJail((s) => s.setPetMood);
   const dismiss = useJail((s) => s.dismissPetSession);
@@ -112,6 +114,8 @@ export function MicroduckCompanion() {
     >
       <PetAvatar petId={petId} className={`mood-${mood}`} />
       <span className="jb-companion-name">{petName || "Microduck"}</span>
+      <span className="jb-companion-progress-label">Lv {petLevel} · {petXp % 100}/100 XP</span>
+      <span className="jb-companion-progress"><span style={{ width: `${petXp % 100}%` }} /></span>
     </button>
   );
 }

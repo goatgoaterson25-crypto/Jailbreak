@@ -1,5 +1,5 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { channelNow, fmt, initialOf, type Aura, type Background } from "@/lib/algo";
 import { useJail, type ClipMeta } from "@/lib/store";
@@ -207,6 +207,220 @@ async function shrinkAvatar(file: File): Promise<Blob> {
   }
 }
 
+
+type CompetitionEntry = {
+  creatorId?: string;
+  creatorName?: string;
+  supporterId?: string;
+  supporterName?: string;
+  supporterCount?: number | string;
+  creditCount?: number | string;
+  followerCount?: number | string;
+  recentSupporters?: number | string;
+  previousSupporters?: number | string;
+  supporterGrowth?: number | string;
+  firstFollowedAt?: number | string;
+};
+
+type CompetitionData = {
+  mostLiked: CompetitionEntry[];
+  mostFollowed: CompetitionEntry[];
+  longestFollowing: CompetitionEntry[];
+  risingCreators: CompetitionEntry[];
+  myFollows: { creatorId: string; firstFollowedAt: number | string }[];
+  risingWindow: {
+    recent: string;
+    comparison: string;
+    calculation: string;
+  };
+};
+
+type CompetitionTab = "liked" | "followed" | "loyalty" | "rising";
+
+function CompetitionPanel() {
+  const [tab, setTab] = useState<CompetitionTab>("liked");
+  const [data, setData] = useState<CompetitionData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    async function load() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const response = await fetch("/api/competition", {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) throw new Error("Competition standings are unavailable.");
+        const result = await response.json() as CompetitionData;
+        if (active) setData(result);
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Could not load standings.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void load();
+    return () => { active = false; };
+  }, [refreshKey]);
+
+  async function toggleFollow(creatorId: string) {
+    if (!creatorId || busyId) return;
+    const following = data?.myFollows.some((item) => item.creatorId === creatorId) ?? false;
+
+    setBusyId(creatorId);
+    setError("");
+
+    try {
+      const response = await fetch("/api/competition", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          action: following ? "unfollow" : "follow",
+          creatorId,
+        }),
+      });
+
+      const result = await response.json() as { error?: string };
+      if (!response.ok) {
+        throw new Error(result.error || "Could not update follow.");
+      }
+
+      if (following) {
+        useJail.getState().unfollowCreator(creatorId);
+      } else {
+        useJail.getState().followCreator(creatorId);
+      }
+      setRefreshKey((value) => value + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update follow.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  const tabs: { id: CompetitionTab; label: string }[] = [
+    { id: "liked", label: "Most Liked" },
+    { id: "followed", label: "Most Followed" },
+    { id: "loyalty", label: "Longest Following" },
+    { id: "rising", label: "Rising Creators" },
+  ];
+
+  const rows = data
+    ? tab === "liked" ? data.mostLiked
+      : tab === "followed" ? data.mostFollowed
+      : tab === "loyalty" ? data.longestFollowing
+      : data.risingCreators
+    : [];
+
+  function count(value: number | string | undefined) {
+    const parsed = Number(value ?? 0);
+    return Number.isFinite(parsed) ? parsed.toLocaleString() : "0";
+  }
+
+  return (
+    <section className="card jb-competition">
+      <h3>Follower Zone <span>real community standings</span></h3>
+
+      <div className="toggles" role="tablist" aria-label="Competition standings">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            className={tab === item.id ? "toggle on" : "toggle"}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? <p className="tip">Loading real standings…</p> : null}
+      {error ? <p className="tip" role="alert">{error}</p> : null}
+
+      {!loading && !error && rows.length === 0 ? (
+        <p className="tip">
+          No verified activity here yet. Real creator and supporter activity will appear as the community grows.
+        </p>
+      ) : null}
+
+      {!loading && rows.map((row, index) => {
+        const creatorId = row.creatorId || "";
+        const following = Boolean(
+          creatorId && data?.myFollows.some((item) => item.creatorId === creatorId),
+        );
+
+        return (
+          <div className="jb-competition-row" key={`${creatorId || row.supporterId || "entry"}-${index}`}>
+            <div>
+              <strong>
+                {tab === "loyalty"
+                  ? row.supporterName || "Jailbreak member"
+                  : row.creatorName || "Creator"}
+              </strong>
+              <p className="tip">
+                {tab === "liked"
+                  ? `${count(row.supporterCount)} supporters · ${count(row.creditCount)} clip credits`
+                  : tab === "followed"
+                    ? `${count(row.followerCount)} followers`
+                    : tab === "loyalty"
+                      ? `Supporting ${row.creatorName || "creator"} · since ${new Date(Number(row.firstFollowedAt)).toLocaleDateString()}`
+                      : `${count(row.recentSupporters)} recent supporters · ${count(row.supporterGrowth)} supporter change`}
+              </p>
+            </div>
+            <div className="jb-competition-rank">
+              <strong>#{index + 1}</strong>
+              {creatorId && tab !== "loyalty" ? (
+                <button
+                  type="button"
+                  className={following ? "toggle on" : "toggle"}
+                  disabled={Boolean(busyId)}
+                  onClick={() => void toggleFollow(creatorId)}
+                >
+                  {busyId === creatorId ? "…" : following ? "Following" : "Follow"}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        );
+      })}
+
+      {tab === "rising" && data ? (
+        <p className="tip">
+          {data.risingWindow.recent} compared with {data.risingWindow.comparison}.
+          {" "}{data.risingWindow.calculation}.
+        </p>
+      ) : null}
+      <p className="tip">Only distinct recorded supporters and active follows count. No sample rankings.</p>
+    </section>
+  );
+}
+
+type Destination = "home" | "profile" | "follower" | "microducks";
+type ArchiveTab = "posted" | "liked";
+
+const DESTINATIONS: { id: Destination; label: string; icon: string }[] = [
+  { id: "home", label: "HOME", icon: "⌂" },
+  { id: "profile", label: "PROFILE", icon: "◉" },
+  { id: "follower", label: "FOLLOWER ZONE", icon: "♛" },
+  { id: "microducks", label: "MICRODUCKS", icon: "🦆" },
+];
+
 export function ProfileSheet({
   open,
   clips,
@@ -221,6 +435,7 @@ export function ProfileSheet({
   onJump: (id: string) => void;
 }) {
   const { user, isPending } = useCurrentUserState();
+  const ownClips = user ? clips.filter((clip) => clip.creatorId === user.id) : [];
   const name = useJail((s) => s.name);
   const setName = useJail((s) => s.setName);
   const addEmoji = useJail((s) => s.addEmoji);
@@ -242,65 +457,152 @@ export function ProfileSheet({
   const crowd = useJail((s) => s.crowd);
   const urls = useJail((s) => s.urls);
   const pushToast = useJail((s) => s.pushToast);
-  const drag = useRef({ x: 0, y: 0, axis: null as null | "x" | "y", on: false });
+
+  const [destination, setDestination] = useState<Destination>("home");
+  const [archiveTab, setArchiveTab] = useState<ArchiveTab>("posted");
+  const [likedIds, setLikedIds] = useState<string[]>([]);
+  const [likedLoading, setLikedLoading] = useState(false);
+  const drag = useRef({
+    x: 0,
+    y: 0,
+    axis: null as null | "x" | "y",
+    on: false,
+  });
+
   const day = channelNow();
-  const status = isQueen ? `queen of ${day.toLowerCase()} • online now` : `dancing in ${day}`;
+  const status = isQueen
+    ? `queen of ${day.toLowerCase()} • online now`
+    : `dancing in ${day}`;
+
+  useEffect(() => {
+    let active = true;
+
+    if (!user) {
+      setLikedIds([]);
+      setLikedLoading(false);
+      return;
+    }
+
+    setLikedLoading(true);
+    fetch("/api/competition", {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load your liked videos.");
+        return response.json() as Promise<{
+          likedClips?: { clipId?: string }[];
+        }>;
+      })
+      .then((result) => {
+        if (active) {
+          setLikedIds(
+            Array.isArray(result.likedClips)
+              ? result.likedClips
+                  .map((item) => item.clipId)
+                  .filter((id): id is string => typeof id === "string")
+              : [],
+          );
+        }
+      })
+      .catch((error) => {
+        console.error("[profile] liked videos unavailable", error);
+        if (active) setLikedIds([]);
+      })
+      .finally(() => {
+        if (active) setLikedLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   function down(e: ReactPointerEvent<HTMLDivElement>) {
-    if ((e.target as HTMLElement).closest("input, button, label, a")) return;
-    drag.current = { x: e.clientX, y: e.clientY, axis: null, on: true };
-    e.currentTarget.style.transition = "none";
+    if ((e.target as HTMLElement).closest(
+      "input, button, label, a, video, select, textarea",
+    )) return;
+
+    drag.current = {
+      x: e.clientX,
+      y: e.clientY,
+      axis: null,
+      on: true,
+    };
   }
 
   function move(e: ReactPointerEvent<HTMLDivElement>) {
     if (!drag.current.on) return;
     const dx = e.clientX - drag.current.x;
     const dy = e.clientY - drag.current.y;
+
     if (!drag.current.axis) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       drag.current.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-    }
-    if (drag.current.axis === "x" && dx > 0) {
-      e.currentTarget.style.transform = `translate3d(${dx}px, 0, 0)`;
     }
   }
 
   function up(e: ReactPointerEvent<HTMLDivElement>) {
     if (!drag.current.on) return;
+
     const dx = e.clientX - drag.current.x;
     const axis = drag.current.axis;
     drag.current.on = false;
-    e.currentTarget.style.transition = "";
-    e.currentTarget.style.transform = "";
-    if (axis === "x" && dx > 80) onClose();
+
+    if (axis !== "x") return;
+
+    const index = DESTINATIONS.findIndex((item) => item.id === destination);
+
+    if (dx > 90) {
+      if (index <= 0) {
+        onClose();
+      } else {
+        setDestination(DESTINATIONS[index - 1].id);
+      }
+      return;
+    }
+
+    if (dx < -80) {
+      setDestination(DESTINATIONS[(index + 1) % DESTINATIONS.length].id);
+    }
   }
 
-  if (isPending) {
-    return (
-      <div className={open ? "sheet open" : "sheet"} aria-hidden={!open}>
-        <div className="sheet-scroll">
-          <div className="sheet-bar"><span className="pill">Your account</span></div>
-          <section className="card jb-account"><p>Checking your account…</p></section>
-        </div>
-      </div>
-    );
+  function goTo(next: Destination) {
+    setDestination(next);
   }
 
-  if (!user) {
+  const likedClips = clips.filter((clip) => likedIds.includes(clip.id));
+
+  function renderClip(clip: ClipMeta) {
     return (
-      <div className={open ? "sheet open" : "sheet"} aria-hidden={!open}>
-        <div className={`mesh mesh-${background}`} aria-hidden>
-          <span className="blob b1" /><span className="blob b2" />
-        </div>
-        <div className="sheet-scroll">
-          <div className="sheet-bar">
-            <span className="pill">Your Jailbreak starts here</span>
-            <button className="icon-btn" type="button" aria-label="Close profile" onClick={onClose}><X size={18} /></button>
-          </div>
-          <ProfileAccountHub />
-          <button className="ghost" type="button" onClick={onClose}>Keep exploring</button>
-        </div>
-      </div>
+      <button
+        key={clip.id}
+        type="button"
+        className={clip.buried ? "thumb tile buried" : "thumb tile"}
+        onClick={() => {
+          if (clip.buried) {
+            pushToast("buried tonight — too many quick skips");
+            return;
+          }
+          onJump(clip.id);
+        }}
+      >
+        {urls[clip.id] ? (
+          <video
+            className="cover-video"
+            src={urls[clip.id]}
+            muted
+            playsInline
+            preload="metadata"
+            onLoadedMetadata={(e) => {
+              const node = e.currentTarget;
+              node.currentTime = Math.min(0.2, (node.duration || 1) / 5);
+            }}
+          />
+        ) : null}
+        <span>{fmt(clip.hearts)} ♥</span>
+      </button>
     );
   }
 
@@ -322,7 +624,8 @@ export function ProfileSheet({
       }}
       onPointerCancel={(e) => {
         e.stopPropagation();
-        up(e);
+        drag.current.on = false;
+        drag.current.axis = null;
       }}
     >
       <div className={`mesh mesh-${background}`} aria-hidden>
@@ -330,164 +633,305 @@ export function ProfileSheet({
         <span className="blob b2" />
       </div>
       <Overlays butterflies={butterflies} sparkles={sparkles} />
+
       <div className="sheet-scroll">
         <div className="sheet-bar">
-          <span className="pill">Drag right to close</span>
-          <button className="icon-btn" type="button" aria-label="Close profile" onClick={onClose}>
+          <span className="pill">
+            {isPending ? "Loading your account…" : "JAILBREAK · YOUR SPACE"}
+          </span>
+          <button
+            className="icon-btn"
+            type="button"
+            aria-label="Close profile"
+            onClick={onClose}
+          >
             <X size={18} />
           </button>
         </div>
 
-        <div className="who">
-          <AuraOrb size="lg" queen={isQueen} label="Change profile photo" />
-          <input
-            className="name-input"
-            value={name}
-            maxLength={32}
-            aria-label="Name"
-            onChange={(e) => setName(e.target.value)}
-          />
-          <p className="status-line">{status}</p>
-          <div className="stats">
-            <span className="pill">❤️ {fmt(totalHearts)}</span>
-            <span className="pill">👥 {crowd}</span>
-            <span className="pill">👑 x{queenCount}</span>
-          </div>
-        </div>
-
-        <ProfileAccountHub />
-
-        <section className="card">
-          <h3>
-            3D backgrounds <span>tap to switch</span>
-          </h3>
-          <div className="swatches">
-            {BACKGROUNDS.map((bg) => (
-              <button
-                key={bg}
-                type="button"
-                className={background === bg ? `swatch on mesh-${bg}` : `swatch mesh-${bg}`}
-                aria-pressed={background === bg}
-                onClick={() => setBackground(bg)}
-              >
-                <span className="swatch-label">{bg}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="card">
-          <h3>
-            Overlays <span>on the floor too</span>
-          </h3>
-          <div className="toggles">
+        <nav className="jb-destination-nav" aria-label="Jailbreak destinations">
+          {DESTINATIONS.map((item) => (
             <button
+              key={item.id}
               type="button"
-              className={butterflies ? "toggle on" : "toggle"}
-              aria-pressed={butterflies}
-              onClick={toggleButterflies}
+              className={destination === item.id ? "jb-destination active" : "jb-destination"}
+              aria-current={destination === item.id ? "page" : undefined}
+              onClick={() => goTo(item.id)}
             >
-              🦋 butterflies {butterflies ? "on" : "off"}
-            </button>
-            <button
-              type="button"
-              className={sparkles ? "toggle on" : "toggle"}
-              aria-pressed={sparkles}
-              onClick={toggleSparkles}
-            >
-              ✨ sparkles {sparkles ? "on" : "off"}
-            </button>
-          </div>
-        </section>
-
-        <section className="card">
-          <h3>
-            Aura <span>{isQueen ? "queen gold takes tonight" : "your color"}</span>
-          </h3>
-          <div className="swatches">
-            {AURAS.map((color) => (
-              <button
-                key={color}
-                type="button"
-                className={aura === color ? "swatch on" : "swatch"}
-                aria-pressed={aura === color}
-                onClick={() => setAura(color)}
-              >
-                <span className={`aura aura-${color}`} />
-                <span className="swatch-label">{color}</span>
-              </button>
-            ))}
-          </div>
-          <div className="toggles">
-            <button
-              type="button"
-              className={filterOn ? "toggle on" : "toggle"}
-              disabled={!filterUnlocked}
-              aria-pressed={filterOn}
-              onClick={toggleFilter}
-            >
-              {filterUnlocked ? (filterOn ? "Glitch filter on" : "Glitch filter off") : "Filter locked"}
-            </button>
-          </div>
-          <p className="tip">{moneyGun ? "Money gun is live. Hold two fingers on a loop." : "Fill 3 treats to unlock the money gun."}</p>
-        </section>
-
-        <section className="card">
-          <h3>
-            Name drip <span>tap to add</span>
-          </h3>
-          <div className="chips">
-            {CHIPS.map((emoji) => (
-              <button key={emoji} type="button" className="chip" onClick={() => addEmoji(emoji)}>
-                {emoji}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <div className="archive-head">
-          <span>7-sec archive · {clips.length}</span>
-          <span>❤️ {fmt(totalHearts)}</span>
-        </div>
-        <div className="thumbs">
-          {clips.map((clip) => (
-            <button
-              key={clip.id}
-              type="button"
-              className={clip.buried ? "thumb tile buried" : "thumb tile"}
-              onClick={() => {
-                if (clip.buried) {
-                  pushToast("buried tonight — too many quick skips");
-                  return;
-                }
-                onJump(clip.id);
-              }}
-            >
-              {urls[clip.id] ? (
-                <video
-                  className="cover-video"
-                  src={urls[clip.id]}
-                  muted
-                  playsInline
-                  preload="metadata"
-                  onLoadedMetadata={(e) => {
-                    const node = e.currentTarget;
-                    node.currentTime = Math.min(0.2, (node.duration || 1) / 5);
-                  }}
-                />
-              ) : null}
-              <span>
-                {fmt(clip.hearts)} ♥{clip.buried ? " buried" : ""}
-              </span>
+              <span className="jb-destination-icon" aria-hidden>{item.icon}</span>
+              <span>{item.label}</span>
             </button>
           ))}
-        </div>
+        </nav>
 
-        <button className="go" type="button" onClick={onAdd}>
-          Add more videos
-        </button>
-        <button className="ghost" type="button" onClick={onClose}>
-          Back
+        {isPending ? (
+          <section className="card jb-destination-content">
+            <p>Checking your account…</p>
+          </section>
+        ) : null}
+
+        {!isPending && destination === "home" ? (
+          <section className="jb-destination-content">
+            <div className="jb-home-hero">
+              <p className="jb-kicker">WELCOME TO JAILBREAK</p>
+              <h2>{user ? `Your world, ${name}` : "Discover. Support. Stand out."}</h2>
+              <p>
+                A place to discover creators, build recognition, and celebrate
+                the people who help make a creator's journey.
+              </p>
+              <div className="stats">
+                <span className="pill">❤️ {fmt(totalHearts)}</span>
+                <span className="pill">👥 {crowd}</span>
+                <span className="pill">👑 x{queenCount}</span>
+              </div>
+            </div>
+
+            <div className="jb-home-grid">
+              <button type="button" onClick={() => goTo("profile")}>
+                <span>◉</span>
+                <b>Your profile</b>
+                <small>Identity, style and your posted videos.</small>
+              </button>
+              <button type="button" onClick={() => goTo("follower")}>
+                <span>♛</span>
+                <b>Follower Zone</b>
+                <small>Creator standings and supporter recognition.</small>
+              </button>
+              <button type="button" onClick={() => goTo("microducks")}>
+                <span>🦆</span>
+                <b>Microducks</b>
+                <small>Your companion, progress and wardrobe.</small>
+              </button>
+            </div>
+
+            <section className="card">
+              <h3>How Jailbreak works</h3>
+              <p className="tip">
+                Discover new creators, support the videos you enjoy, and build
+                a lasting place in the community. Rankings use recorded
+                activity, not sample accounts or invented numbers.
+              </p>
+            </section>
+          </section>
+        ) : null}
+
+        {!isPending && destination === "profile" ? (
+          <section className="jb-destination-content">
+            <div className="who">
+              <AuraOrb size="lg" queen={isQueen} label="Change profile photo" />
+              <input
+                className="name-input"
+                value={name}
+                maxLength={32}
+                aria-label="Name"
+                onChange={(e) => setName(e.target.value)}
+              />
+              <p className="status-line">{status}</p>
+              <div className="stats">
+                <span className="pill">❤️ {fmt(totalHearts)}</span>
+                <span className="pill">👥 {crowd}</span>
+                <span className="pill">👑 x{queenCount}</span>
+              </div>
+            </div>
+
+            <ProfileAccountHub view="account" />
+
+            {user ? (
+              <>
+                <section className="card">
+                  <h3>3D backgrounds <span>tap to switch</span></h3>
+                  <div className="swatches">
+                    {BACKGROUNDS.map((bg) => (
+                      <button
+                        key={bg}
+                        type="button"
+                        className={background === bg ? `swatch on mesh-${bg}` : `swatch mesh-${bg}`}
+                        aria-pressed={background === bg}
+                        onClick={() => setBackground(bg)}
+                      >
+                        <span className="swatch-label">{bg}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="card">
+                  <h3>Overlays <span>on the floor too</span></h3>
+                  <div className="toggles">
+                    <button
+                      type="button"
+                      className={butterflies ? "toggle on" : "toggle"}
+                      aria-pressed={butterflies}
+                      onClick={toggleButterflies}
+                    >
+                      🦋 butterflies {butterflies ? "on" : "off"}
+                    </button>
+                    <button
+                      type="button"
+                      className={sparkles ? "toggle on" : "toggle"}
+                      aria-pressed={sparkles}
+                      onClick={toggleSparkles}
+                    >
+                      ✨ sparkles {sparkles ? "on" : "off"}
+                    </button>
+                  </div>
+                </section>
+
+                <section className="card">
+                  <h3>Aura <span>{isQueen ? "queen gold takes tonight" : "your color"}</span></h3>
+                  <div className="swatches">
+                    {AURAS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        className={aura === color ? "swatch on" : "swatch"}
+                        aria-pressed={aura === color}
+                        onClick={() => setAura(color)}
+                      >
+                        <span className={`aura aura-${color}`} />
+                        <span className="swatch-label">{color}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="toggles">
+                    <button
+                      type="button"
+                      className={filterOn ? "toggle on" : "toggle"}
+                      disabled={!filterUnlocked}
+                      aria-pressed={filterOn}
+                      onClick={toggleFilter}
+                    >
+                      {filterUnlocked ? (filterOn ? "Glitch filter on" : "Glitch filter off") : "Filter locked"}
+                    </button>
+                  </div>
+                  <p className="tip">
+                    {moneyGun
+                      ? "Money gun is live. Hold two fingers on a loop."
+                      : "Fill 3 treats to unlock the money gun."}
+                  </p>
+                </section>
+
+                <section className="card">
+                  <h3>Name drip <span>tap to add</span></h3>
+                  <div className="chips">
+                    {CHIPS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className="chip"
+                        onClick={() => addEmoji(emoji)}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="card">
+                  <div className="archive-head">
+                    <span>YOUR VIDEOS</span>
+                    <span>❤️ {fmt(totalHearts)}</span>
+                  </div>
+                  <div className="toggles" role="tablist" aria-label="Profile video tabs">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={archiveTab === "posted"}
+                      className={archiveTab === "posted" ? "toggle on" : "toggle"}
+                      onClick={() => setArchiveTab("posted")}
+                    >
+                      Posted · {ownClips.length}
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={archiveTab === "liked"}
+                      className={archiveTab === "liked" ? "toggle on" : "toggle"}
+                      onClick={() => setArchiveTab("liked")}
+                    >
+                      Liked
+                    </button>
+                  </div>
+
+                  {archiveTab === "posted" ? (
+                    ownClips.length ? (
+                      <div className="thumbs">{ownClips.map(renderClip)}</div>
+                    ) : (
+                      <p className="tip">Your posted videos will appear here.</p>
+                    )
+                  ) : likedLoading ? (
+                    <p className="tip">Loading your liked videos…</p>
+                  ) : likedClips.length ? (
+                    <>
+                      <div className="thumbs">{likedClips.map(renderClip)}</div>
+                      <p className="tip">These are videos with verified supporter credits.</p>
+                    </>
+                  ) : (
+                    <p className="tip">
+                      No verified supporter credits yet. Existing local heart
+                      taps are not represented as saved likes here.
+                    </p>
+                  )}
+                </section>
+
+                <button className="go" type="button" onClick={onAdd}>
+                  Add more videos
+                </button>
+              </>
+            ) : (
+              <p className="tip">
+                Keep exploring as a guest. Create an account when you're ready
+                to claim and save your profile.
+              </p>
+            )}
+          </section>
+        ) : null}
+
+        {!isPending && destination === "follower" ? (
+          <section className="jb-destination-content">
+            <div className="jb-destination-heading">
+              <p className="jb-kicker">CREATOR × SUPPORTER COMPETITION</p>
+              <h2>Follower Zone</h2>
+              <p>Creators build their crowd. Supporters earn recognition for showing up.</p>
+            </div>
+            <CompetitionPanel />
+            {!user ? (
+              <p className="tip">
+                You can browse public standings as a guest. Sign in when you're
+                ready to follow creators and participate.
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
+        {!isPending && destination === "microducks" ? (
+          <section className="jb-destination-content">
+            <div className="jb-destination-heading">
+              <p className="jb-kicker">YOUR COMPANION COLLECTION</p>
+              <h2>Microducks</h2>
+              <p>Choose your companion, grow through genuine activity, and build its look.</p>
+            </div>
+            <ProfileAccountHub view="pets" />
+          </section>
+        ) : null}
+
+        <nav className="jb-destination-nav jb-destination-nav-bottom" aria-label="Jailbreak destinations">
+          {DESTINATIONS.map((item) => (
+            <button
+              key={`bottom-${item.id}`}
+              type="button"
+              className={destination === item.id ? "jb-destination active" : "jb-destination"}
+              aria-current={destination === item.id ? "page" : undefined}
+              onClick={() => goTo(item.id)}
+            >
+              <span className="jb-destination-icon" aria-hidden>{item.icon}</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <button className="ghost jb-close-bottom" type="button" onClick={onClose}>
+          Back to the feed
         </button>
       </div>
     </div>

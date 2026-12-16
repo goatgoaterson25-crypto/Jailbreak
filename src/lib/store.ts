@@ -96,6 +96,7 @@ export type JailState = {
   setAvatar: (image: Blob) => Promise<void>;
   spam: (clipId: string, n?: number) => void;
   followCreator: (creatorId: string) => void;
+  unfollowCreator: (creatorId: string) => void;
   beginView: (clipId: string) => void;
   endView: (clipId: string, watchMs: number, completed: boolean) => void;
   pushToast: (text: string) => void;
@@ -356,6 +357,7 @@ const seed: Omit<
   | "setAvatar"
   | "spam"
   | "followCreator"
+  | "unfollowCreator"
   | "beginView"
   | "endView"
   | "pushToast"
@@ -517,7 +519,7 @@ export const useJail = create<JailState>((set, get) => ({
   setPetMood: (mood) => set({ petMood: mood }),
 
   dismissPetSession: () => {
-    try { sessionStorage.setItem("jailbreak.microduck-dismissed", "1"); } catch {}
+    try { sessionStorage.setItem("jailbreak.microduck-dismissed", "1"); } catch { /* Storage may be unavailable in this browser context. */ }
     set({ petDismissed: true });
   },
   setAccountIdentity: (userId, displayName) =>
@@ -805,6 +807,15 @@ export const useJail = create<JailState>((set, get) => ({
         petMood: s.petEnabled ? "curious" as const : s.petMood,
         crowd: s.crowd + 1,
         toasts: toast(s.toasts, `Following ${label} 🦋`),
+      };
+    }),
+
+  unfollowCreator: (creatorId) =>
+    set((s) => {
+      if (!s.accountId || !creatorId || !s.follows.includes(creatorId)) return s;
+      return {
+        follows: s.follows.filter((id) => id !== creatorId),
+        crowd: Math.max(0, s.crowd - 1),
       };
     }),
 

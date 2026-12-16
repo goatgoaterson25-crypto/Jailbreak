@@ -78,6 +78,7 @@ export function Feed() {
   const cursorRef = useRef(index);
   const clipIdRef = useRef<string | null>(clip?.id ?? null);
   const creatorRef = useRef(clip?.creatorId ?? "");
+  const creditedClipIds = useRef(new Set<string>());
   const profileRef = useRef(profile);
   const completedRef = useRef(false);
   const pointers = useRef(new Set<number>());
@@ -141,24 +142,66 @@ export function Feed() {
     moneyTimer.current = null;
   }
 
+  async function persistFollow(creatorId: string) {
+    if (!accountId || !creatorId || creatorId === accountId) return;
+    try {
+      const response = await fetch("/api/competition", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "follow", creatorId }),
+      });
+      if (response.ok) useJail.getState().followCreator(creatorId);
+    } catch {
+      /* Do not claim a persistent follow when the request fails. */
+    }
+  }
+
   function likeClip(id: string, amount = 1) {
     const beforeState = useJail.getState();
     const clip = beforeState.clips.find((item) => item.id === id);
     if (!clip) return;
     const creatorId = clip.creatorId;
     const before = beforeState.heartsSent[creatorId] ?? 0;
+
+    // Rapid hearts remain local engagement. Competition receives one
+    // authenticated supporter credit per clip, enforced again by the API.
+    if (accountId && creatorId !== accountId) {
+      const creditKey = `${accountId}:${id}`;
+      if (!creditedClipIds.current.has(creditKey)) {
+        creditedClipIds.current.add(creditKey);
+        void fetch("/api/competition", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({ action: "credit", clipId: id }),
+        }).then((response) => {
+          if (!response.ok) creditedClipIds.current.delete(creditKey);
+        }).catch(() => {
+          creditedClipIds.current.delete(creditKey);
+        });
+      }
+    }
+
     beforeState.spam(id, amount);
     const afterState = useJail.getState();
     const after = afterState.heartsSent[creatorId] ?? 0;
 
+    if (before < 10 && after >= 10) {
+      afterState.reactPet("celebrate");
+    }
+
     if (before < 10 && after >= 10 && creatorId !== afterState.meId &&
         !afterState.follows.includes(creatorId)) {
       if (afterState.accountId) {
-        afterState.followCreator(creatorId);
+        void persistFollow(creatorId);
       } else {
         try {
           window.sessionStorage.setItem("jailbreak.pending-follow", creatorId);
-        } catch {}
+        } catch { /* Storage may be unavailable in this browser context. */ }
         setProfile(true);
       }
     }
@@ -169,9 +212,23 @@ export function Feed() {
     try {
       const pending = window.sessionStorage.getItem("jailbreak.pending-follow");
       if (!pending) return;
-      window.sessionStorage.removeItem("jailbreak.pending-follow");
-      useJail.getState().followCreator(pending);
-    } catch {}
+      void fetch("/api/competition", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "follow", creatorId: pending }),
+      }).then((response) => {
+        if (!response.ok) return;
+        useJail.getState().followCreator(pending);
+        try {
+          if (window.sessionStorage.getItem("jailbreak.pending-follow") === pending) {
+            window.sessionStorage.removeItem("jailbreak.pending-follow");
+          }
+        } catch { /* Storage may be unavailable in this browser context. */ }
+      }).catch(() => {
+        /* Keep the pending follow queued so a later session can retry. */
+      });
+    } catch { /* Storage may be unavailable in this browser context. */ }
   }, [accountId]);
 
   function pump() {

@@ -103,6 +103,7 @@ export const Route = createFileRoute("/api/blob-upload")({
               };
 
               return {
+                callbackUrl: new URL(request.url).origin + new URL(request.url).pathname,
                 allowedContentTypes: ["video/*"],
                 maximumSizeInBytes: MAX_BYTES,
                 validUntil: Date.now() + 10 * 60 * 1000,

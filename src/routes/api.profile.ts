@@ -19,6 +19,18 @@ const OUTFITS = new Set([
 ]);
 const AURAS = new Set(["pink", "gold", "blue"]);
 const BACKGROUNDS = new Set(["galaxy", "clouds", "neon"]);
+const AVATARS: Record<string, string> = {
+  "boy-milo-happy": "/avatars/milo-happy.png",
+  "boy-milo-wink": "/avatars/milo-wink.png",
+  "boy-milo-laugh": "/avatars/milo-laugh.png",
+  "boy-milo-in-love": "/avatars/milo-in-love.png",
+  "boy-milo-sleepy": "/avatars/milo-sleepy.png",
+  "girl-mimi-happy": "/avatars/mimi-happy.png",
+  "girl-mimi-wink": "/avatars/mimi-wink.png",
+  "girl-mimi-laugh": "/avatars/mimi-laugh.png",
+  "girl-mimi-in-love": "/avatars/mimi-in-love.png",
+  "girl-mimi-sleepy": "/avatars/mimi-sleepy.png",
+};
 
 function cleanText(value: unknown, fallback: string, max: number) {
   return typeof value === "string"
@@ -61,7 +73,9 @@ export const Route = createFileRoute("/api/profile")({
               background,
               butterflies,
               sparkles,
-              name_drop AS "nameDrop"
+              name_drop AS "nameDrop",
+              avatar_id AS "avatarId",
+              avatar_url AS "avatarUrl"
              FROM jailbreak_user_profiles
              WHERE user_id = $1
              LIMIT 1`,
@@ -132,6 +146,10 @@ export const Route = createFileRoute("/api/profile")({
           const butterflies = body.butterflies !== false;
           const sparkles = body.sparkles !== false;
           const nameDrop = cleanText(body.nameDrop, "", 80);
+          const requestedAvatarId = String(body.avatarId ?? "");
+          const avatarId = Object.prototype.hasOwnProperty.call(AVATARS, requestedAvatarId)
+            ? requestedAvatarId : "boy-milo-happy";
+          const avatarUrl = AVATARS[avatarId];
           const sql = await getSql();
 
           const existing = await sql.query(
@@ -183,10 +201,10 @@ export const Route = createFileRoute("/api/profile")({
             `INSERT INTO jailbreak_user_profiles (
               user_id, handle, display_name, role, pet_enabled, pet_id,
               pet_name, pet_level, pet_xp, outfit_id, aura, background,
-              butterflies, sparkles, name_drop, created_at, updated_at
+              butterflies, sparkles, name_drop, avatar_id, avatar_url, created_at, updated_at
             )
             VALUES (
-              $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16
+              $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$18
             )
             ON CONFLICT (user_id) DO UPDATE SET
               handle = EXCLUDED.handle,
@@ -203,11 +221,13 @@ export const Route = createFileRoute("/api/profile")({
               butterflies = EXCLUDED.butterflies,
               sparkles = EXCLUDED.sparkles,
               name_drop = EXCLUDED.name_drop,
+              avatar_id = EXCLUDED.avatar_id,
+              avatar_url = EXCLUDED.avatar_url,
               updated_at = EXCLUDED.updated_at`,
             [
               user.id, handle, displayName, role, petEnabled, petId,
               petName, petLevel, petXp, outfitId, aura, background,
-              butterflies, sparkles, nameDrop, now,
+              butterflies, sparkles, nameDrop, avatarId, avatarUrl, now,
             ],
           );
 

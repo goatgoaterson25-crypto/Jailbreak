@@ -43,6 +43,8 @@ export function Feed() {
   const scrollCount = useJail((s) => s.scrollCount);
   const onboardingDismissed = useJail((s) => s.onboardingDismissed);
   const onboardingChoice = useJail((s) => s.onboardingChoice);
+  const publicLoaded = useJail((s) => s.publicLoaded);
+  const publicError = useJail((s) => s.publicError);
 
   const now = Date.now();
   const playable = clips.filter((c) => !c.buried && c.expiresAt > now && urls[c.id]);
@@ -88,6 +90,8 @@ export function Feed() {
   const hideTimer = useRef<number | null>(null);
   const holdDelay = useRef<number | null>(null);
   const holdTimer = useRef<number | null>(null);
+  const holdLikesRef = useRef(0);
+  const holdFireTriggeredRef = useRef(false);
   const moneyTimer = useRef<number | null>(null);
 
   visibleRef.current = visible;
@@ -190,10 +194,6 @@ export function Feed() {
     const afterState = useJail.getState();
     const after = afterState.heartsSent[creatorId] ?? 0;
 
-    if (before < 10 && after >= 10) {
-      afterState.reactPet("fire");
-    }
-
     if (before < 10 && after >= 10 && creatorId !== afterState.meId &&
         !afterState.follows.includes(creatorId)) {
       if (afterState.accountId) {
@@ -240,6 +240,12 @@ export function Feed() {
       useJail.getState().reactPet("excited");
     }
     likeClip(id, 1);
+    holdLikesRef.current += 1;
+    if (holdLikesRef.current >= 20 && !holdFireTriggeredRef.current) {
+      holdFireTriggeredRef.current = true;
+      useJail.getState().reactPet("fire");
+      useJail.getState().pushToast("🔥 PET FIRE UNLOCKED — 20 HEARTS!");
+    }
     const red = useJail.getState().follows.includes(creatorRef.current);
     spawnHeart(pointRef.current.x, pointRef.current.y, red);
     if (useJail.getState().moneyGun && pointers.current.size >= 2) burstMoney(2);
@@ -248,6 +254,8 @@ export function Feed() {
 
   function startHold() {
     stopHold();
+    holdLikesRef.current = 0;
+    holdFireTriggeredRef.current = false;
     holdDelay.current = window.setTimeout(() => {
       pump();
       holdTimer.current = window.setInterval(pump, 200);
@@ -436,13 +444,30 @@ export function Feed() {
   }, []);
 
   if (!clip) {
-    const waking = clips.some((c) => !c.buried && c.expiresAt > Date.now() && !urls[c.id]);
+    const waking = !publicLoaded || clips.some((c) => !c.buried && c.expiresAt > Date.now() && !urls[c.id]);
     return (
       <div className="empty-feed">
         <p className="wordmark">Jailbreak</p>
-        <h2>{waking ? "waking the floor" : "nothing left tonight"}</h2>
-        <p className="dek">{waking ? "Pulling tonight's loops back onto the glass." : "Quick skips bury a loop. Post another."}</p>
-        {waking ? null : (
+        <h2>{publicError ? "connection hiccup" : waking ? "waking the floor" : "nothing left tonight"}</h2>
+        <p className="dek">
+          {publicError
+            ? "Couldn't reach the public feed. Check your connection and try again."
+            : waking
+              ? "Pulling tonight's loops back onto the glass."
+              : "Quick skips bury a loop. Post another."}
+        </p>
+        {publicError ? (
+          <button
+            className="go"
+            type="button"
+            onClick={() => {
+              useJail.setState({ publicLoaded: false, publicError: false });
+              void useJail.getState().refreshPublicClips();
+            }}
+          >
+            Retry connecting
+          </button>
+        ) : waking ? null : (
           <button className="go" type="button" onClick={() => useJail.getState().setMode("upload")}>
             Upload videos from phone
           </button>

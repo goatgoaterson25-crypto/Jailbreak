@@ -1752,81 +1752,212 @@
 }
 
 
-/* JAILBREAK CUSTOMIZATION DOCK */
-.dock {
+/* JAILBREAK 20-HOLD FIRE REWARD */
+.jb-companion-fire {
+  isolation: isolate;
+  filter:
+    drop-shadow(0 0 10px rgba(255,110,20,.95))
+    drop-shadow(0 0 22px rgba(255,190,35,.9))
+    drop-shadow(0 0 36px rgba(255,65,10,.55))
+    drop-shadow(0 8px 14px rgba(0,0,0,.45));
+}
+.jb-companion-fire::before,
+.jb-companion-fire::after {
+  content: "";
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(88px + env(safe-area-inset-bottom));
-  height: 56px;
-  overflow: hidden;
-  border-radius: 20px;
-  background: #1a0b2e;
-  border: 1px solid rgba(255,255,255,0.12);
-  z-index: 30;
-  transition: height 0.3s ease;
+  left: 50%;
+  top: 43%;
+  width: 154px;
+  height: 154px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+.jb-companion-fire::before {
+  transform: translate(-50%,-50%);
+  background:
+    conic-gradient(from 0deg,
+      transparent 0 7%, #ff4b12 10%, #ffb323 16%,
+      transparent 22% 30%, #ff6a0b 35%, #fff18a 42%,
+      transparent 49% 58%, #ff4b12 64%, #ffc247 72%,
+      transparent 79% 87%, #ff7814 92%, transparent 100%);
+  -webkit-mask: radial-gradient(circle, transparent 43%, #000 52%, #000 64%, transparent 73%);
+  mask: radial-gradient(circle, transparent 43%, #000 52%, #000 64%, transparent 73%);
+  filter: blur(3px);
+  animation: jb-fire-ring .72s linear infinite;
+}
+.jb-companion-fire::after {
+  transform: translate(-50%,-50%) scale(.82);
+  background:
+    radial-gradient(ellipse at 50% 78%, rgba(255,245,150,.95), transparent 12%),
+    radial-gradient(ellipse at 18% 48%, rgba(255,105,15,.95), transparent 22%),
+    radial-gradient(ellipse at 82% 48%, rgba(255,180,25,.95), transparent 22%),
+    radial-gradient(ellipse at 50% 12%, rgba(255,65,10,.85), transparent 24%),
+    radial-gradient(circle at 25% 25%, #fff5ad 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 22%, #ffd35a 0 2px, transparent 3px),
+    radial-gradient(circle at 14% 72%, #ff8b24 0 2px, transparent 3px),
+    radial-gradient(circle at 88% 72%, #fff0a0 0 2px, transparent 3px);
+  filter: blur(1px);
+  animation: jb-fire-pulse .42s ease-in-out infinite alternate;
+}
+.jb-companion-fire > * {
+  position: relative;
+  z-index: 1;
+}
+.jb-companion-fire .jb-companion-name {
+  color: #fff4c2;
+  border-color: #ffbd4a;
+  background: rgba(48,13,3,.9);
+  box-shadow: 0 0 10px #ff8b20, 0 0 24px rgba(255,180,30,.85);
+}
+@keyframes jb-fire-ring {
+  from { rotate: 0deg; scale: .92; }
+  to { rotate: 360deg; scale: 1.08; }
+}
+@keyframes jb-fire-pulse {
+  from { opacity: .72; scale: .78; }
+  to { opacity: 1; scale: 1.08; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jb-companion-fire::before,
+  .jb-companion-fire::after {
+    animation: none !important;
+  }
 }
 
-.dock.open {
-  height: 55vh;
-}
 
-.dock-pill {
-  width: 100%;
-  height: 56px;
+/* Follower Zone: real followers and creator profile preview */
+.jb-my-followers {
+  display: grid;
+  gap: 9px;
+  margin: 14px 0 18px;
+  padding: 12px;
+  border: 1px solid rgba(214,165,255,.22);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(123,74,180,.13), rgba(255,255,255,.035));
+}
+.jb-follower-heading,
+.jb-creator-preview-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px;
-  background: transparent;
-  color: white;
-  border: none;
-  cursor: pointer;
+  gap: 10px;
 }
-
-.dock-left {
+.jb-follower-heading strong,
+.jb-creator-preview-top strong {
+  font-size: .78rem;
+  letter-spacing: .08em;
+}
+.jb-follower-heading span {
+  color: rgba(255,255,255,.65);
+  font-size: .7rem;
+}
+.jb-follower-card {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 14px;
+  background: rgba(0,0,0,.2);
 }
-
-.dock-dot {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 12px;
+.jb-follower-avatar,
+.jb-creator-preview-avatar {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  place-items: center;
+  border: 2px solid rgba(214,165,255,.7);
   border-radius: 50%;
-  background: linear-gradient(135deg, #ff5ec4, #ffd700);
+  background: linear-gradient(135deg, #563b80, #171326);
+  color: white;
+  font-weight: 900;
 }
-
-.dock-sheet {
-  height: calc(55vh - 56px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 10px 12px 12px;
-  touch-action: pan-y;
-}
-
-.drag-handle {
-  width: 40px;
-  height: 4px;
-  border-radius: 4px;
-  background: rgba(255,255,255,0.3);
-  margin: 2px auto 10px;
-}
-
-.dock-save {
+.jb-follower-avatar img,
+.jb-creator-preview-avatar img {
   width: 100%;
-  height: 44px;
-  margin-top: 12px;
-  border-radius: 12px;
-  background: white;
-  color: black;
-  border: none;
-  font-weight: 700;
+  height: 100%;
+  object-fit: cover;
+}
+.jb-follower-info,
+.jb-creator-preview-details {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.jb-follower-info strong,
+.jb-creator-preview-details strong {
+  overflow: hidden;
+  font-size: .82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jb-follower-info span,
+.jb-creator-preview-details span {
+  color: rgba(255,255,255,.6);
+  font-size: .67rem;
+}
+.jb-follower-icon {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 11px;
+  background: rgba(255,255,255,.07);
+  font-size: 1.05rem;
+}
+.jb-follower-icon-0 { box-shadow: 0 0 12px rgba(255,205,75,.28); }
+.jb-follower-icon-1 { box-shadow: 0 0 12px rgba(105,205,255,.28); }
+.jb-follower-icon-2 { box-shadow: 0 0 12px rgba(255,105,75,.25); }
+.jb-follower-icon-3 { box-shadow: 0 0 12px rgba(180,130,255,.3); }
+.jb-follower-icon-4 { box-shadow: 0 0 12px rgba(255,225,110,.25); }
+.jb-creator-preview {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 16px;
+  padding: 13px;
+  border: 1px solid rgba(214,165,255,.3);
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(118,70,170,.2), rgba(255,255,255,.04));
+}
+.jb-creator-preview-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.jb-creator-preview-avatar {
+  flex-basis: 58px;
+  width: 58px;
+  height: 58px;
+  font-size: 1.25rem;
+}
+.jb-creator-preview-details button {
+  justify-self: start;
+  margin-top: 5px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .dock {
-    transition: none;
-  }
-}
+
+/* Milo + Mimi profile avatar picker */
+.jb-avatar-picker{margin:.85rem 0;padding:.8rem;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(255,255,255,.035)}
+.jb-avatar-picker .jb-muted{margin:.2rem 0 .7rem}
+.jb-avatar-preview{display:flex;align-items:center;gap:.7rem;margin:.55rem 0 .8rem}
+.jb-avatar-preview-image{position:relative;flex:0 0 68px;width:68px;height:68px;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.09);display:grid;place-items:center}
+.jb-avatar-preview-image img{width:100%;height:100%;object-fit:cover}
+.jb-avatar-preview-image.is-broken:after,.jb-avatar-choice-image.is-broken:after{content:"🐥";font-size:1.7rem}
+.jb-avatar-preview>div:last-child{display:grid;gap:.25rem;min-width:0}
+.jb-avatar-preview b{font-size:.82rem}
+.jb-avatar-preview small{font-size:.67rem;opacity:.7;line-height:1.35}
+.jb-avatar-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
+.jb-avatar-choice{min-width:0;display:grid;gap:.25rem;justify-items:center;padding:.3rem .12rem;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:rgba(255,255,255,.045);color:inherit;cursor:pointer}
+.jb-avatar-choice.selected{border-color:#d6a5ff;background:rgba(180,115,255,.18);box-shadow:inset 0 0 0 1px rgba(214,165,255,.3)}
+.jb-avatar-choice-image{position:relative;width:100%;aspect-ratio:1;overflow:hidden;border-radius:8px;background:rgba(255,255,255,.08);display:grid;place-items:center}
+.jb-avatar-choice-image img{width:100%;height:100%;object-fit:cover}
+.jb-avatar-choice-image.is-broken:after{content:"🐥";font-size:1.2rem}
+.jb-avatar-choice small{font-size:.56rem;line-height:1.1;opacity:.8;overflow-wrap:anywhere;text-align:center}
+.jb-avatar-remove{display:block;margin-top:.6rem;font-size:.7rem}

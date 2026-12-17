@@ -62,6 +62,7 @@ export type JailState = {
   clips: ClipMeta[];
   urls: Record<string, string>;
   avatar: string | null;
+  defaultAvatarUrl: string;
   toasts: Toast[];
   hydrated: boolean;
   scrollCount: number;
@@ -74,6 +75,8 @@ export type JailState = {
   petXp: number;
   petMood: PetMood;
   petDismissed: boolean;
+  publicLoaded: boolean;
+  publicError: boolean;
   setPetProfile: (profile: PetProfileState) => void;
   awardPetXp: (amount: number) => void;
   reactPet: (mood: PetMood) => void;
@@ -84,6 +87,7 @@ export type JailState = {
   chooseOnboarding: (choice: Exclude<OnboardingChoice, null>) => void;
   dismissOnboarding: () => void;
   boot: () => Promise<void>;
+  refreshPublicClips: () => Promise<ClipMeta[]>;
   setMode: (mode: Mode) => void;
   addFiles: (files: File[]) => Promise<void>;
   setName: (name: string) => void;
@@ -94,6 +98,8 @@ export type JailState = {
   toggleSparkles: () => void;
   toggleFilter: () => void;
   setAvatar: (image: Blob) => Promise<void>;
+  setDefaultAvatarUrl: (url: string) => void;
+  clearUploadedAvatar: () => Promise<void>;
   spam: (clipId: string, n?: number) => void;
   followCreator: (creatorId: string) => void;
   unfollowCreator: (creatorId: string) => void;
@@ -102,6 +108,14 @@ export type JailState = {
   pushToast: (text: string) => void;
   dismissToast: (id: number) => void;
 };
+
+const DEFAULT_AVATAR_URLS = new Set([
+  "/avatars/milo-happy.png", "/avatars/milo-wink.png",
+  "/avatars/milo-laugh.png", "/avatars/milo-in-love.png",
+  "/avatars/milo-sleepy.png", "/avatars/mimi-happy.png",
+  "/avatars/mimi-wink.png", "/avatars/mimi-laugh.png",
+  "/avatars/mimi-in-love.png", "/avatars/mimi-sleepy.png",
+]);
 
 const STORAGE_KEY = "jailbreak-v1";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -140,6 +154,7 @@ type Saved = {
   heartsSent?: Record<string, number>;
   clips?: ClipMeta[];
   avatar?: string | null;
+  defaultAvatarUrl?: string;
   mode?: Mode;
   scrollCount?: number;
   onboardingDismissed?: boolean;
@@ -199,6 +214,7 @@ function persist(s: JailState) {
     heartsSent: s.heartsSent,
     clips: s.clips,
     avatar: s.avatar,
+    defaultAvatarUrl: s.defaultAvatarUrl,
     mode: s.mode,
     scrollCount: s.scrollCount,
     onboardingDismissed: s.onboardingDismissed,
@@ -307,7 +323,10 @@ async function refreshPublicClips(
 ): Promise<ClipMeta[]> {
   try {
     const response = await fetch("/api/clips", { cache: "no-store" });
-    if (!response.ok) return [];
+    if (!response.ok) {
+      set({ publicLoaded: true, publicError: true });
+      return [];
+    }
     const data = await response.json() as { clips?: Array<ClipMeta & { isMine?: boolean }> };
     const state = get();
     const remote = (data.clips ?? [])
@@ -329,11 +348,14 @@ async function refreshPublicClips(
         clips,
         urls,
         mode: clips.length && current.mode === "upload" ? "feed" : current.mode,
+        publicLoaded: true,
+        publicError: false,
       };
     });
     return remote;
   } catch (error) {
     console.error("[store] public feed refresh failed", error);
+    set({ publicLoaded: true, publicError: true });
     return [];
   }
 }
@@ -393,6 +415,7 @@ const seed: Omit<
   clips: [],
   urls: {},
   avatar: null,
+  defaultAvatarUrl: "/avatars/milo-happy.png",
   toasts: [],
   hydrated: false,
   scrollCount: 0,
@@ -405,6 +428,8 @@ const seed: Omit<
   petXp: 0,
   petMood: "idle",
   petDismissed: false,
+  publicLoaded: false,
+  publicError: false,
 };
 
 export const useJail = create<JailState>((set, get) => ({
@@ -470,8 +495,17 @@ export const useJail = create<JailState>((set, get) => ({
         follows: Array.isArray(saved?.follows) ? saved.follows.filter((id) => typeof id === "string") : current.follows,
         heartsSent: saved?.heartsSent && typeof saved.heartsSent === "object" ? saved.heartsSent : current.heartsSent,
         clips,
-        urls: current.urls,
+        urls: {
+          ...current.urls,
+          ...Object.fromEntries(
+            fresh
+              .filter((clip) => clip.videoUrl)
+              .map((clip) => [clip.id, clip.videoUrl!]),
+          ),
+        },
         avatar: typeof saved?.avatar === "string" ? saved.avatar : current.avatar,
+      defaultAvatarUrl: typeof saved?.defaultAvatarUrl === "string" && DEFAULT_AVATAR_URLS.has(saved.defaultAvatarUrl)
+        ? saved.defaultAvatarUrl : "/avatars/milo-happy.png",
         toasts: current.toasts,
         mode,
         scrollCount: Math.max(0, Number(saved?.scrollCount) || 0),
@@ -497,6 +531,8 @@ export const useJail = create<JailState>((set, get) => ({
     void refreshPublicClips(set, get);
     return Promise.resolve();
   },
+
+  refreshPublicClips: () => refreshPublicClips(set, get),
 
   setMode: (mode) => set({ mode }),
 
@@ -531,6 +567,7 @@ export const useJail = create<JailState>((set, get) => ({
           meId: userId,
           name: clampName(displayName || s.name) || s.name,
           avatar: s.accountId === userId ? s.avatar : null,
+          defaultAvatarUrl: s.accountId === userId ? s.defaultAvatarUrl : "/avatars/milo-happy.png",
         };
       }
       if (!s.accountId) return s;
@@ -538,6 +575,7 @@ export const useJail = create<JailState>((set, get) => ({
         accountId: null,
         meId: createGuestId(),
         avatar: null,
+        defaultAvatarUrl: "/avatars/milo-happy.png",
       };
     }),
   recordSwipe: () => set((s) => {
@@ -734,6 +772,19 @@ export const useJail = create<JailState>((set, get) => ({
       if (!s.filterUnlocked) return s;
       return { filterOn: !s.filterOn };
     }),
+  setDefaultAvatarUrl: (url) => set({
+    defaultAvatarUrl: DEFAULT_AVATAR_URLS.has(url) ? url : "/avatars/milo-happy.png",
+  }),
+  clearUploadedAvatar: async () => {
+    const current = get();
+    if (!current.accountId) throw new Error("Sign in to remove a profile photo");
+    const response = await fetch("/api/avatar-upload", {
+      method: "DELETE", credentials: "same-origin",
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Could not remove profile photo");
+    set({ avatar: null });
+  },
   setAvatar: async (image) => {
     const current = get();
 

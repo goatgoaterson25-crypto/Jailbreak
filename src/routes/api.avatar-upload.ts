@@ -75,6 +75,27 @@ export const Route = createFileRoute("/api/avatar-upload")({
         }
       },
 
+      DELETE: async () => {
+        try {
+          assertSameSiteRequest();
+          const sessionUser = await getSessionUser();
+          if (!sessionUser) {
+            return Response.json({ error: "Sign in to remove a profile photo" }, { status: 401 });
+          }
+          const sql = await getSql();
+          await sql.query(
+            "DELETE FROM jailbreak_profiles WHERE creator_id = $1",
+            [sessionUser.id],
+          );
+          return Response.json({ ok: true });
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "Could not remove profile photo";
+          const status = message.includes("cross-site") ? 403 : 500;
+          console.error("[api/avatar-upload] remove failed", message);
+          return Response.json({ error: message }, { status });
+        }
+      },
+
       POST: async ({ request }) => {
         try {
           assertSameSiteRequest();

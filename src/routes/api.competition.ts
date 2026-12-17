@@ -43,12 +43,53 @@ async function enforceCompetitionLimit(
 export const Route = createFileRoute("/api/competition")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
         try {
           const user = await getSessionUser();
           const sql = await getSql();
           const now = Date.now();
           const week = 7 * 24 * 60 * 60 * 1000;
+
+          // Public, minimal creator preview. Never return private pet or
+          // account customization fields from this endpoint.
+          const requestedCreatorId = new URL(request.url).searchParams.get("creatorId")?.trim();
+          if (requestedCreatorId) {
+            if (requestedCreatorId.length > 200) {
+              return jsonError("Invalid creator profile", 400);
+            }
+            const profiles = await sql.query(
+              `SELECT
+                 p.user_id AS "creatorId",
+                 p.display_name AS "displayName",
+                 p.role AS "role",
+                 COALESCE(a.avatar_url, p.avatar_url) AS "avatarUrl",
+                 (SELECT COUNT(*) FROM jailbreak_creator_follows f
+                  WHERE f.creator_id = p.user_id AND f.active = TRUE) AS "followerCount",
+                 EXISTS (
+                   SELECT 1 FROM jailbreak_creator_follows f
+                   WHERE f.follower_id = $2
+                     AND f.creator_id = p.user_id
+                     AND f.active = TRUE
+                 ) AS "isFollowing"
+               FROM jailbreak_user_profiles p
+               LEFT JOIN jailbreak_profiles a ON a.creator_id = p.user_id
+               WHERE p.user_id = $1
+               LIMIT 1`,
+              [requestedCreatorId, user?.id ?? ""],
+            );
+            if (!profiles.length) {
+              return jsonError("That creator profile could not be found", 404);
+            }
+            return Response.json(
+              {
+                profile: {
+                  ...profiles[0],
+                  isSelf: Boolean(user && user.id === requestedCreatorId),
+                },
+              },
+              { headers: PRIVATE_HEADERS },
+            );
+          }
 
           const mostLiked = await sql.query(
             `SELECT
@@ -184,6 +225,26 @@ export const Route = createFileRoute("/api/competition")({
               )
             : [];
 
+          // Real accounts following the signed-in creator.
+          const myFollowers = user
+            ? await sql.query(
+                `SELECT
+                   f.follower_id AS "followerId",
+                   COALESCE(p.display_name, a.creator_name, 'Jailbreak member') AS "followerName",
+                   COALESCE(a.avatar_url, p.avatar_url) AS "avatarUrl",
+                   f.first_followed_at AS "firstFollowedAt"
+                 FROM jailbreak_creator_follows f
+                 LEFT JOIN jailbreak_user_profiles p
+                   ON p.user_id = f.follower_id
+                 LEFT JOIN jailbreak_profiles a
+                   ON a.creator_id = f.follower_id
+                 WHERE f.creator_id = $1 AND f.active = TRUE
+                 ORDER BY f.first_followed_at DESC
+                 LIMIT 100`,
+                [user.id],
+              )
+            : [];
+
           return Response.json(
             {
               mostLiked,
@@ -192,6 +253,7 @@ export const Route = createFileRoute("/api/competition")({
               risingCreators,
               likedClips,
               myFollows,
+              myFollowers,
               risingWindow: {
                 recent: "Last 7 days",
                 comparison: "Previous 7 days",

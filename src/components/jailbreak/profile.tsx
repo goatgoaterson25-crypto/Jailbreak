@@ -4,7 +4,6 @@ import { X } from "lucide-react";
 import { channelNow, fmt, initialOf, type Aura, type Background } from "@/lib/algo";
 import { useJail, type ClipMeta } from "@/lib/store";
 import { ProfileAccountHub } from "./profile-account-hub";
-import { Dock } from "./dock";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 const CHIPS = ["🦋", "✨", "💅", "🌙", "🌸"];
@@ -54,10 +53,11 @@ export function AuraOrb({
 }) {
   const aura = useJail((s) => s.aura);
   const ownAvatar = useJail((s) => s.avatar);
+  const defaultAvatarUrl = useJail((s) => s.defaultAvatarUrl);
   const name = useJail((s) => s.name);
   const setAvatar = useJail((s) => s.setAvatar);
   const pushToast = useJail((s) => s.pushToast);
-  const avatar = avatarUrl === undefined ? ownAvatar : avatarUrl;
+  const avatar = avatarUrl === undefined ? (ownAvatar || defaultAvatarUrl) : avatarUrl;
   const face = avatar ? <img src={avatar} alt="" /> : initialOf(displayName ?? name);
   const ring =
     typeof meter === "number" ? (
@@ -229,6 +229,12 @@ type CompetitionData = {
   longestFollowing: CompetitionEntry[];
   risingCreators: CompetitionEntry[];
   myFollows: { creatorId: string; firstFollowedAt: number | string }[];
+  myFollowers: {
+    followerId: string;
+    followerName: string;
+    avatarUrl?: string | null;
+    firstFollowedAt: number | string;
+  }[];
   risingWindow: {
     recent: string;
     comparison: string;
@@ -238,6 +244,16 @@ type CompetitionData = {
 
 type CompetitionTab = "liked" | "followed" | "loyalty" | "rising";
 
+type CreatorPreview = {
+  creatorId: string;
+  displayName: string;
+  role: string;
+  avatarUrl?: string | null;
+  followerCount: number | string;
+  isFollowing: boolean;
+  isSelf: boolean;
+};
+
 function CompetitionPanel() {
   const [tab, setTab] = useState<CompetitionTab>("liked");
   const [data, setData] = useState<CompetitionData | null>(null);
@@ -245,6 +261,10 @@ function CompetitionPanel() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedCreatorId, setSelectedCreatorId] = useState("");
+  const [selectedProfile, setSelectedProfile] = useState<CreatorPreview | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -273,6 +293,47 @@ function CompetitionPanel() {
     void load();
     return () => { active = false; };
   }, [refreshKey]);
+
+  useEffect(() => {
+    if (!selectedCreatorId) {
+      setSelectedProfile(null);
+      setProfileError("");
+      return;
+    }
+
+    let active = true;
+    setProfileLoading(true);
+    setProfileError("");
+    setSelectedProfile(null);
+
+    fetch(`/api/competition?creatorId=${encodeURIComponent(selectedCreatorId)}`, {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    })
+      .then(async (response) => {
+        const result = await response.json() as {
+          profile?: CreatorPreview;
+          error?: string;
+        };
+        if (!response.ok || !result.profile) {
+          throw new Error(result.error || "Could not load this creator profile.");
+        }
+        if (active) setSelectedProfile(result.profile);
+      })
+      .catch((err) => {
+        if (active) {
+          setProfileError(err instanceof Error ? err.message : "Could not load this profile.");
+        }
+      })
+      .finally(() => {
+        if (active) setProfileLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedCreatorId]);
 
   async function toggleFollow(creatorId: string) {
     if (!creatorId || busyId) return;
@@ -336,6 +397,95 @@ function CompetitionPanel() {
     <section className="card jb-competition">
       <h3>Follower Zone <span>real community standings</span></h3>
 
+      <div className="jb-my-followers">
+        <div className="jb-follower-heading">
+          <strong>👑 MY FOLLOWERS</strong>
+          <span>{count(data?.myFollowers.length)} real followers</span>
+        </div>
+        {!loading && data?.myFollowers.length === 0 ? (
+          <p className="tip">Your followers will appear here when people follow your profile.</p>
+        ) : null}
+        {data?.myFollowers.map((follower, index) => {
+          const icons = ["👑", "💎", "🔥", "⚡", "⭐"];
+          return (
+            <div className="jb-follower-card" key={follower.followerId}>
+              <div className="jb-follower-avatar">
+                {follower.avatarUrl ? (
+                  <img src={follower.avatarUrl} alt="" loading="lazy" />
+                ) : (
+                  <span>{(follower.followerName || "J").slice(0, 1).toUpperCase()}</span>
+                )}
+              </div>
+              <div className="jb-follower-info">
+                <strong>{follower.followerName || "Jailbreak member"}</strong>
+                <span>Following since {new Date(Number(follower.firstFollowedAt)).toLocaleDateString()}</span>
+              </div>
+              <span className={`jb-follower-icon jb-follower-icon-${index % 5}`} title="Follower rank">
+                {icons[index % icons.length]}
+              </span>
+              <button
+                type="button"
+                className="toggle"
+                onClick={() => setSelectedCreatorId(follower.followerId)}
+              >
+                View
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {selectedCreatorId ? (
+        <div className="jb-creator-preview">
+          <div className="jb-creator-preview-top">
+            <strong>CREATOR PROFILE</strong>
+            <button
+              type="button"
+              className="toggle"
+              onClick={() => {
+                setSelectedCreatorId("");
+                setSelectedProfile(null);
+              }}
+            >
+              Close
+            </button>
+          </div>
+          {profileLoading ? <p className="tip">Loading profile…</p> : null}
+          {profileError ? <p className="tip" role="alert">{profileError}</p> : null}
+          {selectedProfile ? (
+            <div className="jb-creator-preview-body">
+              <div className="jb-creator-preview-avatar">
+                {selectedProfile.avatarUrl ? (
+                  <img src={selectedProfile.avatarUrl} alt="" />
+                ) : (
+                  <span>{(selectedProfile.displayName || "J").slice(0, 1).toUpperCase()}</span>
+                )}
+              </div>
+              <div className="jb-creator-preview-details">
+                <strong>{selectedProfile.displayName || "Jailbreak creator"}</strong>
+                <span>{selectedProfile.role === "creator" ? "Creator" : "Discoverer"} · {count(selectedProfile.followerCount)} followers</span>
+                {selectedProfile.isSelf ? (
+                  <span>This is your profile.</span>
+                ) : (
+                  <button
+                    type="button"
+                    className={data?.myFollows.some((item) => item.creatorId === selectedProfile.creatorId) ? "toggle on" : "toggle"}
+                    disabled={Boolean(busyId)}
+                    onClick={() => void toggleFollow(selectedProfile.creatorId)}
+                  >
+                    {busyId === selectedProfile.creatorId
+                      ? "…"
+                      : data?.myFollows.some((item) => item.creatorId === selectedProfile.creatorId)
+                        ? "Following"
+                        : "＋ Follow"}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="toggles" role="tablist" aria-label="Competition standings">
         {tabs.map((item) => (
           <button
@@ -386,14 +536,15 @@ function CompetitionPanel() {
             </div>
             <div className="jb-competition-rank">
               <strong>#{index + 1}</strong>
-              {creatorId && tab !== "loyalty" ? (
+              {(tab === "loyalty" ? row.supporterId : creatorId) ? (
                 <button
                   type="button"
-                  className={following ? "toggle on" : "toggle"}
-                  disabled={Boolean(busyId)}
-                  onClick={() => void toggleFollow(creatorId)}
+                  className="toggle"
+                  onClick={() => setSelectedCreatorId(
+                    tab === "loyalty" ? row.supporterId || "" : creatorId,
+                  )}
                 >
-                  {busyId === creatorId ? "…" : following ? "Following" : "Follow"}
+                  View Profile
                 </button>
               ) : null}
             </div>
@@ -724,6 +875,94 @@ export function ProfileSheet({
 
             {user ? (
               <>
+                <section className="card">
+                  <h3>3D backgrounds <span>tap to switch</span></h3>
+                  <div className="swatches">
+                    {BACKGROUNDS.map((bg) => (
+                      <button
+                        key={bg}
+                        type="button"
+                        className={background === bg ? `swatch on mesh-${bg}` : `swatch mesh-${bg}`}
+                        aria-pressed={background === bg}
+                        onClick={() => setBackground(bg)}
+                      >
+                        <span className="swatch-label">{bg}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="card">
+                  <h3>Overlays <span>on the floor too</span></h3>
+                  <div className="toggles">
+                    <button
+                      type="button"
+                      className={butterflies ? "toggle on" : "toggle"}
+                      aria-pressed={butterflies}
+                      onClick={toggleButterflies}
+                    >
+                      🦋 butterflies {butterflies ? "on" : "off"}
+                    </button>
+                    <button
+                      type="button"
+                      className={sparkles ? "toggle on" : "toggle"}
+                      aria-pressed={sparkles}
+                      onClick={toggleSparkles}
+                    >
+                      ✨ sparkles {sparkles ? "on" : "off"}
+                    </button>
+                  </div>
+                </section>
+
+                <section className="card">
+                  <h3>Aura <span>{isQueen ? "queen gold takes tonight" : "your color"}</span></h3>
+                  <div className="swatches">
+                    {AURAS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        className={aura === color ? "swatch on" : "swatch"}
+                        aria-pressed={aura === color}
+                        onClick={() => setAura(color)}
+                      >
+                        <span className={`aura aura-${color}`} />
+                        <span className="swatch-label">{color}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="toggles">
+                    <button
+                      type="button"
+                      className={filterOn ? "toggle on" : "toggle"}
+                      disabled={!filterUnlocked}
+                      aria-pressed={filterOn}
+                      onClick={toggleFilter}
+                    >
+                      {filterUnlocked ? (filterOn ? "Glitch filter on" : "Glitch filter off") : "Filter locked"}
+                    </button>
+                  </div>
+                  <p className="tip">
+                    {moneyGun
+                      ? "Money gun is live. Hold two fingers on a loop."
+                      : "Fill 3 treats to unlock the money gun."}
+                  </p>
+                </section>
+
+                <section className="card">
+                  <h3>Name drip <span>tap to add</span></h3>
+                  <div className="chips">
+                    {CHIPS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className="chip"
+                        onClick={() => addEmoji(emoji)}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </section>
 
                 <section className="card">
                   <div className="archive-head">
@@ -832,99 +1071,6 @@ export function ProfileSheet({
           Back to the feed
         </button>
       </div>
-      {!isPending && destination === "profile" && user ? (
-                <Dock space={{ background, aura }}>
-                <section className="card">
-                  <h3>3D backgrounds <span>tap to switch</span></h3>
-                  <div className="swatches">
-                    {BACKGROUNDS.map((bg) => (
-                      <button
-                        key={bg}
-                        type="button"
-                        className={background === bg ? `swatch on mesh-${bg}` : `swatch mesh-${bg}`}
-                        aria-pressed={background === bg}
-                        onClick={() => setBackground(bg)}
-                      >
-                        <span className="swatch-label">{bg}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="card">
-                  <h3>Overlays <span>on the floor too</span></h3>
-                  <div className="toggles">
-                    <button
-                      type="button"
-                      className={butterflies ? "toggle on" : "toggle"}
-                      aria-pressed={butterflies}
-                      onClick={toggleButterflies}
-                    >
-                      🦋 butterflies {butterflies ? "on" : "off"}
-                    </button>
-                    <button
-                      type="button"
-                      className={sparkles ? "toggle on" : "toggle"}
-                      aria-pressed={sparkles}
-                      onClick={toggleSparkles}
-                    >
-                      ✨ sparkles {sparkles ? "on" : "off"}
-                    </button>
-                  </div>
-                </section>
-
-                <section className="card">
-                  <h3>Aura <span>{isQueen ? "queen gold takes tonight" : "your color"}</span></h3>
-                  <div className="swatches">
-                    {AURAS.map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        className={aura === color ? "swatch on" : "swatch"}
-                        aria-pressed={aura === color}
-                        onClick={() => setAura(color)}
-                      >
-                        <span className={`aura aura-${color}`} />
-                        <span className="swatch-label">{color}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="toggles">
-                    <button
-                      type="button"
-                      className={filterOn ? "toggle on" : "toggle"}
-                      disabled={!filterUnlocked}
-                      aria-pressed={filterOn}
-                      onClick={toggleFilter}
-                    >
-                      {filterUnlocked ? (filterOn ? "Glitch filter on" : "Glitch filter off") : "Filter locked"}
-                    </button>
-                  </div>
-                  <p className="tip">
-                    {moneyGun
-                      ? "Money gun is live. Hold two fingers on a loop."
-                      : "Fill 3 treats to unlock the money gun."}
-                  </p>
-                </section>
-
-                <section className="card">
-                  <h3>Name drip <span>tap to add</span></h3>
-                  <div className="chips">
-                    {CHIPS.map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        className="chip"
-                        onClick={() => addEmoji(emoji)}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
-                </Dock>
-      ) : null}
     </div>
   );
 }

@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/clips")({
               jailbreak_clips.score AS score,
               jailbreak_clips.buried AS buried,
               jailbreak_clips.video_url AS "videoUrl",
-              profiles.avatar_url AS "avatarUrl"
+              COALESCE(profiles.avatar_url, user_profiles.avatar_url) AS "avatarUrl"
             FROM jailbreak_clips
             LEFT JOIN jailbreak_profiles AS profiles
               ON profiles.creator_id = jailbreak_clips.creator_id

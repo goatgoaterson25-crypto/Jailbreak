@@ -3,6 +3,7 @@ import { handleUpload } from "@vercel/blob/client";
 import { getSql } from "@/lib/db";
 import { assertSameSiteRequest } from "@/lib/auth/isolation.server";
 import { getSessionUser } from "@/lib/auth/verify.server";
+import { verifyGuestIdentity } from "@/lib/guest-identity.server";
 
 const MAX_BYTES = 150 * 1024 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -25,8 +26,14 @@ export const Route = createFileRoute("/api/blob-upload")({
         try {
           assertSameSiteRequest();
           const sessionUser = await getSessionUser();
-          if (!sessionUser) {
-            return Response.json({ error: "Sign in to post videos" }, { status: 401 });
+          const guestId = sessionUser ? null : verifyGuestIdentity(request);
+          const verifiedCreatorId = sessionUser?.id ?? guestId;
+
+          if (!verifiedCreatorId) {
+            return Response.json(
+              { error: "Verify your guest identity before uploading" },
+              { status: 401 },
+            );
           }
 
           const body = await request.json();
@@ -55,8 +62,12 @@ export const Route = createFileRoute("/api/blob-upload")({
                 throw new Error("Invalid upload path");
               }
 
-              // Creator ownership always comes from the verified server session.
-              const creatorId = sessionUser.id;
+              // Creator ownership always comes from a verified session or signed guest cookie.
+              const creatorId = verifiedCreatorId;
+
+              if (data.creatorId !== creatorId) {
+                throw new Error("Invalid creator identity");
+              }
 
               const creatorName =
                 typeof data.creatorName === "string"

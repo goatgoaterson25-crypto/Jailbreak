@@ -14,7 +14,23 @@ type PetId =
   | "kitten-kita";
 type OutfitId = "street-black" | "cloud-runner" | "neon-night" | "royal-glow";
 
+type AvatarChoice = { id: string; url: string; label: string };
+const AVATAR_CHOICES: AvatarChoice[] = [
+  { id: "boy-milo-happy", url: "/avatars/milo-happy.png", label: "Milo happy" },
+  { id: "boy-milo-wink", url: "/avatars/milo-wink.png", label: "Milo wink" },
+  { id: "boy-milo-laugh", url: "/avatars/milo-laugh.png", label: "Milo laugh" },
+  { id: "boy-milo-in-love", url: "/avatars/milo-in-love.png", label: "Milo in love" },
+  { id: "boy-milo-sleepy", url: "/avatars/milo-sleepy.png", label: "Milo sleepy" },
+  { id: "girl-mimi-happy", url: "/avatars/mimi-happy.png", label: "Mimi happy" },
+  { id: "girl-mimi-wink", url: "/avatars/mimi-wink.png", label: "Mimi wink" },
+  { id: "girl-mimi-laugh", url: "/avatars/mimi-laugh.png", label: "Mimi laugh" },
+  { id: "girl-mimi-in-love", url: "/avatars/mimi-in-love.png", label: "Mimi in love" },
+  { id: "girl-mimi-sleepy", url: "/avatars/mimi-sleepy.png", label: "Mimi sleepy" },
+];
+
 type SavedProfile = {
+  avatarId: string;
+  avatarUrl: string;
   handle: string;
   displayName: string;
   role: Role;
@@ -32,6 +48,8 @@ type SavedProfile = {
 };
 
 const STARTER: SavedProfile = {
+  avatarId: "boy-milo-happy",
+  avatarUrl: "/avatars/milo-happy.png",
   handle: "",
   displayName: "",
   role: "discoverer",
@@ -78,6 +96,9 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
   const setPetProfile = useJail((s) => s.setPetProfile);
   const petLevel = useJail((s) => s.petLevel);
   const petXp = useJail((s) => s.petXp);
+  const uploadedAvatar = useJail((s) => s.avatar);
+  const setDefaultAvatarUrl = useJail((s) => s.setDefaultAvatarUrl);
+  const clearUploadedAvatar = useJail((s) => s.clearUploadedAvatar);
 
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
@@ -106,6 +127,7 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
         const saved = result.profile;
         if (saved) {
           setProfile({ ...STARTER, ...saved, displayName: saved.displayName || user.displayName || name });
+          setDefaultAvatarUrl(saved.avatarUrl || STARTER.avatarUrl);
           setPetProfile({
             petEnabled: saved.petEnabled ?? true,
             petId: saved.petId ?? "microduck-classic",
@@ -117,6 +139,7 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
           if (saved.aura) setAura(saved.aura);
           if (saved.background) setBackground(saved.background);
         } else {
+          setDefaultAvatarUrl(STARTER.avatarUrl);
           setPetProfile({
             petEnabled: true,
             petId: "microduck-classic",
@@ -229,6 +252,7 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Profile save failed");
       setName(payload.displayName);
+      setDefaultAvatarUrl(profile.avatarUrl);
       pushToast("Profile saved to your account ✨");
       setMessage("Saved. Your profile follows your account across devices.");
     } catch (error) {
@@ -292,6 +316,68 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
 
       {!loaded ? <p>Loading your saved profile…</p> : (
         <>
+          <div className="jb-avatar-picker">
+            <div className="jb-section-title">Profile picture</div>
+            <p className="jb-muted">No profile picture? Pick Milo or Mimi instead.</p>
+            <div className="jb-avatar-preview">
+              <div className="jb-avatar-preview-image">
+                <img
+                  src={profile.avatarUrl || "/avatars/milo-happy.png"}
+                  alt={profile.avatarId || "Selected profile avatar"}
+                  onError={(event) => {
+                    event.currentTarget.hidden = true;
+                    event.currentTarget.parentElement?.classList.add("is-broken");
+                  }}
+                />
+              </div>
+              <div><b>{AVATAR_CHOICES.find((choice) => choice.id === profile.avatarId)?.label || "Milo happy"}</b>
+                <small>{uploadedAvatar ? "Your uploaded photo is currently displayed." : "This is your profile picture."}</small>
+              </div>
+            </div>
+            <div className="jb-avatar-grid">
+              {AVATAR_CHOICES.map((choice) => (
+                <button
+                  type="button"
+                  key={choice.id}
+                  aria-label={`Choose ${choice.label}`}
+                  aria-pressed={profile.avatarId === choice.id}
+                  className={profile.avatarId === choice.id ? "jb-avatar-choice selected" : "jb-avatar-choice"}
+                  onClick={() => {
+                    update("avatarId", choice.id);
+                    update("avatarUrl", choice.url);
+                    setDefaultAvatarUrl(choice.url);
+                  }}
+                >
+                  <span className="jb-avatar-choice-image">
+                    <img
+                      src={choice.url}
+                      alt={choice.label}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.hidden = true;
+                        event.currentTarget.parentElement?.classList.add("is-broken");
+                      }}
+                    />
+                  </span>
+                  <small>{choice.label.replace("Milo ", "").replace("Mimi ", "")}</small>
+                </button>
+              ))}
+            </div>
+            {uploadedAvatar ? (
+              <button
+                type="button"
+                className="ghost jb-avatar-remove"
+                onClick={async () => {
+                  try {
+                    await clearUploadedAvatar();
+                    pushToast("Uploaded photo removed. Your selected avatar is showing.");
+                  } catch (error) {
+                    pushToast(error instanceof Error ? error.message : "Could not remove photo");
+                  }
+                }}
+              >Remove uploaded photo</button>
+            ) : null}
+          </div>
           <div className="jb-section-title">Your lane</div>
           <div className="jb-role-grid">
             <button type="button" className={profile.role === "creator" ? "jb-role selected" : "jb-role"} onClick={() => update("role", "creator")}>

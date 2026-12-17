@@ -98,20 +98,30 @@ export const Route = createFileRoute("/api/avatar-upload")({
 
       POST: async ({ request }) => {
         try {
-          assertSameSiteRequest();
-          const sessionUser = await getSessionUser();
-          if (!sessionUser) {
-            return Response.json(
-              { error: "Sign in to save a profile photo" },
-              { status: 401 },
-            );
-          }
           const body = await request.json();
+          const isUploadCompleted = body?.type === "blob.upload-completed";
+          let sessionUser: Awaited<ReturnType<typeof getSessionUser>> = null;
+
+          // Vercel completion callbacks have no browser session; handleUpload verifies
+          // their Vercel signature. Token generation remains session-authenticated.
+          if (!isUploadCompleted) {
+            assertSameSiteRequest();
+            sessionUser = await getSessionUser();
+            if (!sessionUser) {
+              return Response.json(
+                { error: "Sign in to save a profile photo" },
+                { status: 401 },
+              );
+            }
+          }
 
           const result = await handleUpload({
             request,
             body,
             onBeforeGenerateToken: async (pathname, clientPayload) => {
+              if (!sessionUser) {
+                throw new Error("Unauthorized: signed-in creator required");
+              }
               if (!clientPayload) throw new Error("Missing upload metadata");
 
               const data = JSON.parse(clientPayload) as {

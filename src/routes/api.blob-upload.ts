@@ -24,24 +24,35 @@ export const Route = createFileRoute("/api/blob-upload")({
     handlers: {
       POST: async ({ request }) => {
         try {
-          assertSameSiteRequest();
-          const sessionUser = await getSessionUser();
-          const guestId = sessionUser ? null : verifyGuestIdentity(request);
-          const verifiedCreatorId = sessionUser?.id ?? guestId;
-
-          if (!verifiedCreatorId) {
-            return Response.json(
-              { error: "Verify your guest identity before uploading" },
-              { status: 401 },
-            );
-          }
-
           const body = await request.json();
+          const isUploadCompleted = body?.type === "blob.upload-completed";
+          let verifiedCreatorId: string | null = null;
+
+          // Completion callbacks are authenticated by handleUpload's Vercel signature check.
+          // Browser token-generation requests still require a verified session or guest cookie.
+          if (!isUploadCompleted) {
+            assertSameSiteRequest();
+            const sessionUser = await getSessionUser();
+            const guestId = sessionUser ? null : verifyGuestIdentity(request);
+            verifiedCreatorId = sessionUser?.id ?? guestId;
+
+            if (!verifiedCreatorId) {
+              return Response.json(
+                { error: "Verify your guest identity before uploading" },
+                { status: 401 },
+              );
+            }
+          }
 
           const result = await handleUpload({
             request,
             body,
             onBeforeGenerateToken: async (pathname, clientPayload) => {
+              const creatorIdForToken = verifiedCreatorId;
+              if (!creatorIdForToken) {
+                throw new Error("Unauthorized: verified creator identity required");
+              }
+
               if (!clientPayload) {
                 throw new Error("Missing upload metadata");
               }
@@ -63,7 +74,7 @@ export const Route = createFileRoute("/api/blob-upload")({
               }
 
               // Creator ownership always comes from a verified session or signed guest cookie.
-              const creatorId = verifiedCreatorId;
+              const creatorId = creatorIdForToken;
 
               if (data.creatorId !== creatorId) {
                 throw new Error("Invalid creator identity");

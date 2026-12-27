@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { upload } from "@vercel/blob/client";
 import { channelNow, clampName, electPatch, rescore, todayKey, type Aura, type Background } from "@/lib/algo";
 import { deleteBlob, getBlob } from "@/lib/idb";
 
@@ -663,19 +662,27 @@ export const useJail = create<JailState>((set, get) => ({
       const now = Date.now();
 
       try {
-        const blob = await upload(`clips/${id}`, file, {
-          access: "public",
-          handleUploadUrl: "/api/blob-upload",
-          multipart: true,
-          contentType: file.type || "video/mp4",
-          clientPayload: JSON.stringify({
-            id,
-            creatorId: s0.meId,
-            creatorName: s0.name,
-            channel,
-            byteSize: file.size,
-          }),
+
+        const contentType = file.type || "video/mp4";
+        const send = async (body: object) => {
+          const r = await fetch("/api/tigris-upload", {
+            method:"POST", credentials:"same-origin",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(body)
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || "Tigris request failed");
+          return j;
+        };
+        const metadata = {kind:"clip",id,creatorName:s0.name,channel,
+          byteSize:file.size,contentType};
+        const prepared = await send({...metadata,action:"prepare"});
+        const uploaded = await fetch(prepared.uploadUrl,{
+          method:"PUT",headers:{"Content-Type":contentType},body:file
         });
+        if (!uploaded.ok) throw new Error("Tigris upload failed: "+uploaded.status);
+        const completed = await send({...metadata,action:"complete"});
+        const blob = {url:completed.videoUrl};
 
         const clip: ClipMeta = {
           id,
@@ -791,29 +798,27 @@ export const useJail = create<JailState>((set, get) => ({
     set({ avatar: null });
   },
   setAvatar: async (image) => {
-    const current = get();
-
-    if (!current.accountId) {
-      throw new Error("Sign in to save a profile photo");
-    }
-
-    if (!image.size || image.size > 2 * 1024 * 1024) {
-      throw new Error("Profile photo must be under 2 MB");
-    }
-
-    const blob = await upload(`avatars/${current.accountId}`, image, {
-      access: "public",
-      handleUploadUrl: "/api/avatar-upload",
-      multipart: false,
-      contentType: "image/jpeg",
-      clientPayload: JSON.stringify({
-        creatorId: current.accountId,
-        creatorName: current.name,
-        byteSize: image.size,
-      }),
+    const current=get();
+    if(!current.accountId) throw new Error("Sign in to save a profile photo");
+    if(!image.size || image.size>2097152) throw new Error("Profile photo must be under 2 MB");
+    const send=async(action:string)=>{
+      const r=await fetch("/api/tigris-upload",{
+        method:"POST",credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action,kind:"avatar",creatorName:current.name,
+          byteSize:image.size,contentType:"image/jpeg"})
+      });
+      const j=await r.json();
+      if(!r.ok)throw new Error(j.error||"Avatar upload failed");
+      return j;
+    };
+    const prepared=await send("prepare");
+    const uploaded=await fetch(prepared.uploadUrl,{
+      method:"PUT",headers:{"Content-Type":"image/jpeg"},body:image
     });
-
-    set({ avatar: blob.url });
+    if(!uploaded.ok)throw new Error("Tigris avatar upload failed");
+    const completed=await send("complete");
+    set({avatar:completed.avatarUrl});
   },
 
   spam: (clipId, n = 1) =>

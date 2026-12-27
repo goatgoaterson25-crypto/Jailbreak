@@ -15,7 +15,9 @@ import { Route as ApiBlobUploadRouteImport } from './routes/api.blob-upload'
 import { Route as ApiClipsRouteImport } from './routes/api.clips'
 import { Route as ApiCompetitionRouteImport } from './routes/api.competition'
 import { Route as ApiGuestIdentityRouteImport } from './routes/api.guest-identity'
+import { Route as ApiMediaRouteImport } from './routes/api.media'
 import { Route as ApiProfileRouteImport } from './routes/api.profile'
+import { Route as ApiTigrisUploadRouteImport } from './routes/api.tigris-upload'
 import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -48,9 +50,19 @@ const ApiGuestIdentityRoute = ApiGuestIdentityRouteImport.update({
   path: '/api/guest-identity',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMediaRoute = ApiMediaRouteImport.update({
+  id: '/api/media',
+  path: '/api/media',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiProfileRoute = ApiProfileRouteImport.update({
   id: '/api/profile',
   path: '/api/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTigrisUploadRoute = ApiTigrisUploadRouteImport.update({
+  id: '/api/tigris-upload',
+  path: '/api/tigris-upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -66,7 +78,9 @@ export interface FileRoutesByFullPath {
   '/api/clips': typeof ApiClipsRoute
   '/api/competition': typeof ApiCompetitionRoute
   '/api/guest-identity': typeof ApiGuestIdentityRoute
+  '/api/media': typeof ApiMediaRoute
   '/api/profile': typeof ApiProfileRoute
+  '/api/tigris-upload': typeof ApiTigrisUploadRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
@@ -76,7 +90,9 @@ export interface FileRoutesByTo {
   '/api/clips': typeof ApiClipsRoute
   '/api/competition': typeof ApiCompetitionRoute
   '/api/guest-identity': typeof ApiGuestIdentityRoute
+  '/api/media': typeof ApiMediaRoute
   '/api/profile': typeof ApiProfileRoute
+  '/api/tigris-upload': typeof ApiTigrisUploadRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
@@ -87,7 +103,9 @@ export interface FileRoutesById {
   '/api/clips': typeof ApiClipsRoute
   '/api/competition': typeof ApiCompetitionRoute
   '/api/guest-identity': typeof ApiGuestIdentityRoute
+  '/api/media': typeof ApiMediaRoute
   '/api/profile': typeof ApiProfileRoute
+  '/api/tigris-upload': typeof ApiTigrisUploadRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
@@ -99,7 +117,9 @@ export interface FileRouteTypes {
     | '/api/clips'
     | '/api/competition'
     | '/api/guest-identity'
+    | '/api/media'
     | '/api/profile'
+    | '/api/tigris-upload'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -109,7 +129,9 @@ export interface FileRouteTypes {
     | '/api/clips'
     | '/api/competition'
     | '/api/guest-identity'
+    | '/api/media'
     | '/api/profile'
+    | '/api/tigris-upload'
     | '/api/auth/$'
   id:
     | '__root__'
@@ -119,7 +141,9 @@ export interface FileRouteTypes {
     | '/api/clips'
     | '/api/competition'
     | '/api/guest-identity'
+    | '/api/media'
     | '/api/profile'
+    | '/api/tigris-upload'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
@@ -130,7 +154,9 @@ export interface RootRouteChildren {
   ApiClipsRoute: typeof ApiClipsRoute
   ApiCompetitionRoute: typeof ApiCompetitionRoute
   ApiGuestIdentityRoute: typeof ApiGuestIdentityRoute
+  ApiMediaRoute: typeof ApiMediaRoute
   ApiProfileRoute: typeof ApiProfileRoute
+  ApiTigrisUploadRoute: typeof ApiTigrisUploadRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -178,11 +204,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGuestIdentityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/media': {
+      id: '/api/media'
+      path: '/api/media'
+      fullPath: '/api/media'
+      preLoaderRoute: typeof ApiMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/profile': {
       id: '/api/profile'
       path: '/api/profile'
       fullPath: '/api/profile'
       preLoaderRoute: typeof ApiProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/tigris-upload': {
+      id: '/api/tigris-upload'
+      path: '/api/tigris-upload'
+      fullPath: '/api/tigris-upload'
+      preLoaderRoute: typeof ApiTigrisUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -202,7 +242,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiClipsRoute: ApiClipsRoute,
   ApiCompetitionRoute: ApiCompetitionRoute,
   ApiGuestIdentityRoute: ApiGuestIdentityRoute,
+  ApiMediaRoute: ApiMediaRoute,
   ApiProfileRoute: ApiProfileRoute,
+  ApiTigrisUploadRoute: ApiTigrisUploadRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

@@ -82,8 +82,19 @@ export const Route = createFileRoute("/api/profile")({
             [user.id],
           );
 
+          const heartRows = await sql.query(
+            `SELECT total_hearts AS "creatorHearts"
+             FROM jailbreak_creator_heart_totals
+             WHERE creator_id = $1
+             LIMIT 1`,
+            [user.id],
+          );
+
           return Response.json(
-            { profile: rows[0] ?? null },
+            {
+              profile: rows[0] ?? null,
+              creatorHearts: Number(heartRows[0]?.creatorHearts ?? 0),
+            },
             { headers: { "Cache-Control": "private, no-store" } },
           );
         } catch (error) {

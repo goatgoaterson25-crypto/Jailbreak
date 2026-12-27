@@ -71,6 +71,7 @@ test("the auth schema ships outside the globbed directory", () => {
       '0008_creator_competition.sql',
       '0009_competition_rate_limits.sql',
       '0010_user_profile_default_avatars.sql',
+      '0010_persistent_hearts.sql',
     ],
   );
   assert.equal(topLevel.includes("0001_auth.sql"), false);

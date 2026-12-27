@@ -650,7 +650,7 @@
 }
 
 .heart-bit {
-  font-size: 28px;
+  font-size: 44px;
   filter: drop-shadow(0 0 8px rgba(255, 45, 123, 0.85));
   animation: heartUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

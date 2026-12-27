@@ -16,6 +16,31 @@ type HeartBit = {
 };
 
 type MoneyBit = { id: number; x: number; size: number };
+type PendingHeartBatch = {
+  batchId: string;
+  clipId: string;
+  amount: number;
+};
+
+const HEART_QUEUE_KEY = "jailbreak-pending-heart-batches-v1";
+
+function newHeartBatchId() {
+  const random = globalThis.crypto?.randomUUID?.()
+    ?? `${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+  return `hb_${random.replace(/[^A-Za-z0-9_-]/g, "")}`;
+}
+
+function isPendingHeartBatch(value: unknown): value is PendingHeartBatch {
+  if (!value || typeof value !== "object") return false;
+  const row = value as Record<string, unknown>;
+  return typeof row.batchId === "string"
+    && /^[A-Za-z0-9_-]{16,100}$/.test(row.batchId)
+    && typeof row.clipId === "string"
+    && row.clipId.length > 0
+    && Number.isSafeInteger(row.amount)
+    && Number(row.amount) >= 1
+    && Number(row.amount) <= 1000;
+}
 
 let bitSeq = 1;
 
@@ -35,7 +60,6 @@ export function Feed() {
   const accountId = useJail((s) => s.accountId);
   const follows = useJail((s) => s.follows);
   const isQueen = useJail((s) => s.isQueen);
-  const totalHearts = useJail((s) => s.totalHearts);
   const butterflies = useJail((s) => s.butterflies);
   const sparkles = useJail((s) => s.sparkles);
   const filterOn = useJail((s) => s.filterOn);
@@ -93,6 +117,130 @@ export function Feed() {
   const holdLikesRef = useRef(0);
   const holdFireTriggeredRef = useRef(false);
   const moneyTimer = useRef<number | null>(null);
+  const heartDebounce = useRef<number | null>(null);
+  const heartPendingAmounts = useRef(new Map<string, number>());
+  const heartBatches = useRef<PendingHeartBatch[]>([]);
+  const heartInFlight = useRef(new Set<string>());
+
+  function saveHeartQueue() {
+    try {
+      window.localStorage.setItem(
+        HEART_QUEUE_KEY,
+        JSON.stringify({
+          batches: heartBatches.current,
+          pending: Array.from(heartPendingAmounts.current.entries()),
+        }),
+      );
+    } catch {
+      /* Keep the in-memory queue alive if storage is unavailable. */
+    }
+  }
+
+  async function flushHeartQueue() {
+    for (const [clipId, queuedAmount] of heartPendingAmounts.current.entries()) {
+      let remaining = queuedAmount;
+      while (remaining > 0) {
+        const amount = Math.min(1000, remaining);
+        heartBatches.current.push({
+          batchId: newHeartBatchId(),
+          clipId,
+          amount,
+        });
+        remaining -= amount;
+      }
+    }
+    heartPendingAmounts.current.clear();
+    saveHeartQueue();
+
+    for (const batch of [...heartBatches.current]) {
+      if (heartInFlight.current.has(batch.batchId)) continue;
+      heartInFlight.current.add(batch.batchId);
+      try {
+        const response = await fetch("/api/clips", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(batch),
+        });
+
+        if (response.ok || [400, 404, 409].includes(response.status)) {
+          heartBatches.current = heartBatches.current.filter(
+            (item) => item.batchId !== batch.batchId,
+          );
+          saveHeartQueue();
+        }
+        // Temporary errors and network failures retain the same batch ID.
+      } catch {
+        /* Retry with the same idempotency key on the next flush. */
+      } finally {
+        heartInFlight.current.delete(batch.batchId);
+      }
+    }
+  }
+
+  function queuePersistentHearts(clipId: string, amount: number) {
+    if (!clipId || !Number.isSafeInteger(amount) || amount < 1) return;
+    heartPendingAmounts.current.set(
+      clipId,
+      (heartPendingAmounts.current.get(clipId) ?? 0) + amount,
+    );
+    saveHeartQueue();
+
+    if (heartDebounce.current !== null) {
+      window.clearTimeout(heartDebounce.current);
+    }
+    heartDebounce.current = window.setTimeout(() => {
+      heartDebounce.current = null;
+      void flushHeartQueue();
+    }, 350);
+  }
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(HEART_QUEUE_KEY);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          // Backward-compatible restore if an earlier queue format was used.
+          heartBatches.current = parsed.filter(isPendingHeartBatch);
+        } else if (parsed && typeof parsed === "object") {
+          const row = parsed as Record<string, unknown>;
+          heartBatches.current = Array.isArray(row.batches)
+            ? row.batches.filter(isPendingHeartBatch)
+            : [];
+          if (Array.isArray(row.pending)) {
+            for (const entry of row.pending) {
+              if (
+                Array.isArray(entry)
+                && typeof entry[0] === "string"
+                && Number.isSafeInteger(entry[1])
+                && Number(entry[1]) > 0
+              ) {
+                heartPendingAmounts.current.set(entry[0], Number(entry[1]));
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      heartBatches.current = [];
+      heartPendingAmounts.current.clear();
+    }
+
+    void flushHeartQueue();
+    const retry = window.setInterval(() => void flushHeartQueue(), 1800);
+    return () => {
+      window.clearInterval(retry);
+      if (heartDebounce.current !== null) {
+        window.clearTimeout(heartDebounce.current);
+        heartDebounce.current = null;
+      }
+    };
+  }, []);
 
   visibleRef.current = visible;
   cursorRef.current = index;
@@ -191,6 +339,7 @@ export function Feed() {
     }
 
     beforeState.spam(id, amount);
+    queuePersistentHearts(id, amount);
     const afterState = useJail.getState();
     const after = afterState.heartsSent[creatorId] ?? 0;
 
@@ -550,13 +699,13 @@ export function Feed() {
 
       <div className={ui || profile ? "chrome" : "chrome dim"}>
         <div className="chrome-top">
-          <div className="pill top-stats" data-hearts={clip.hearts} data-total={totalHearts}>
+          <div className="pill top-stats" data-hearts={clip.hearts} data-total={clip.creatorHearts ?? 0}>
             <span className={followed ? "followed" : undefined}>
               {followed ? "❤️" : "💗"} <b key={clip.hearts} className="bump">{fmt(clip.hearts)}</b>
             </span>
             <span className="sep" aria-hidden />
             <span>
-              💖 <b key={totalHearts} className="bump">{fmt(totalHearts)}</b>
+              💖 <b key={clip.creatorHearts ?? 0} className="bump">{fmt(clip.creatorHearts ?? 0)}</b>
             </span>
           </div>
         </div>

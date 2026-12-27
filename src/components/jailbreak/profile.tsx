@@ -605,7 +605,7 @@ export function ProfileSheet({
   const moneyGun = useJail((s) => s.moneyGun);
   const isQueen = useJail((s) => s.isQueen);
   const queenCount = useJail((s) => s.queenCount);
-  const totalHearts = useJail((s) => s.totalHearts);
+  const [creatorHearts, setCreatorHearts] = useState(0);
   const crowd = useJail((s) => s.crowd);
   const urls = useJail((s) => s.urls);
   const pushToast = useJail((s) => s.pushToast);
@@ -632,10 +632,34 @@ export function ProfileSheet({
     if (!user) {
       setLikedIds([]);
       setLikedLoading(false);
+      setCreatorHearts(0);
       return;
     }
 
     setLikedLoading(true);
+    fetch("/api/profile", {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load creator heart total.");
+        return response.json() as Promise<{ creatorHearts?: number }>;
+      })
+      .then((result) => {
+        if (active) {
+          setCreatorHearts(
+            Number.isFinite(result.creatorHearts)
+              ? Math.max(0, Number(result.creatorHearts))
+              : 0,
+          );
+        }
+      })
+      .catch((error) => {
+        console.error("[profile] creator hearts unavailable", error);
+        if (active) setCreatorHearts(0);
+      });
+
     fetch("/api/competition", {
       credentials: "same-origin",
       cache: "no-store",
@@ -817,7 +841,7 @@ export function ProfileSheet({
                 the people who help make a creator's journey.
               </p>
               <div className="stats">
-                <span className="pill">❤️ {fmt(totalHearts)}</span>
+                <span className="pill">❤️ {fmt(creatorHearts)}</span>
                 <span className="pill">👥 {crowd}</span>
                 <span className="pill">👑 x{queenCount}</span>
               </div>
@@ -865,7 +889,7 @@ export function ProfileSheet({
               />
               <p className="status-line">{status}</p>
               <div className="stats">
-                <span className="pill">❤️ {fmt(totalHearts)}</span>
+                <span className="pill">❤️ {fmt(creatorHearts)}</span>
                 <span className="pill">👥 {crowd}</span>
                 <span className="pill">👑 x{queenCount}</span>
               </div>
@@ -967,7 +991,7 @@ export function ProfileSheet({
                 <section className="card">
                   <div className="archive-head">
                     <span>YOUR VIDEOS</span>
-                    <span>❤️ {fmt(totalHearts)}</span>
+                    <span>❤️ {fmt(creatorHearts)}</span>
                   </div>
                   <div className="toggles" role="tablist" aria-label="Profile video tabs">
                     <button

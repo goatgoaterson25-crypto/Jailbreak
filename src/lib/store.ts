@@ -13,6 +13,7 @@ export type ClipMeta = {
   createdAt: number;
   expiresAt: number;
   hearts: number;
+  creatorHearts?: number;
   views: number;
   watchMs: number;
   completions: number;
@@ -256,6 +257,7 @@ function asClip(value: unknown): ClipMeta | null {
     createdAt,
     expiresAt,
     hearts: Number(c.hearts) || 0,
+    creatorHearts: Number(c.creatorHearts) || 0,
     views: Number(c.views) || 0,
     watchMs: Number(c.watchMs) || 0,
     completions: Number(c.completions) || 0,
@@ -828,7 +830,15 @@ export const useJail = create<JailState>((set, get) => ({
         toasts = toast(toasts, "queen energy treat +1");
       }
       const unlocked = withUnlock(treats, s.moneyGun, s.filterUnlocked, s.filterOn, toasts);
-      const clips = s.clips.map((c) => (c.id === clipId ? rescore({ ...c, hearts: c.hearts + n }, false) : c));
+      const clips = s.clips.map((c) => (
+        c.id === clipId
+          ? rescore({
+              ...c,
+              hearts: c.hearts + n,
+              creatorHearts: (c.creatorHearts ?? 0) + n,
+            }, false)
+          : c
+      ));
       const queen = electPatch(clips, s.meId, s.isQueen, s.queenCount);
       let nextToasts = unlocked.toasts;
       if (queen.queenCount > s.queenCount) {

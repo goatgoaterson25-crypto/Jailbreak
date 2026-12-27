@@ -28,7 +28,6 @@ export const Route=createFileRoute("/api/tigris-upload")({
      return Response.json({error:"Invalid file type or size"},{status:400});
    const key=avatar?"avatars/"+actor:"clips/"+actor+"/"+b.id;
    if(b.action==="prepare"){
-     await ensureCors();
      return Response.json({uploadUrl:await uploadUrl(key,type)},
        {headers:{"Cache-Control":"no-store"}});
    }

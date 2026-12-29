@@ -8,7 +8,7 @@ export type ScoreInput = {
 };
 
 export type Aura = "pink" | "gold" | "blue";
-export type Background = "galaxy" | "clouds" | "neon";
+export type Background = "galaxy" | "clouds" | "neon" | "black" | "white" | "cyberpunk";
 
 export type Rankable = {
   id: string;

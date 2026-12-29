@@ -2056,3 +2056,138 @@
 @media (prefers-reduced-motion: reduce) {
   .jb-pet-roster img { animation: none; }
 }
+
+
+/* Jailbreak black, white, and cyberpunk backgrounds */
+.mesh {
+  transition: background-color .5s ease, background-image .5s ease;
+}
+.mesh-black { background: #000000; }
+.mesh-white { background: #FFFFFF; }
+.mesh-black .blob,
+.mesh-white .blob { display: none !important; }
+
+.mesh-cyberpunk {
+  background: #050510 url("/backgrounds/cyberpunk.webp") center center / cover no-repeat;
+}
+.mesh-cyberpunk .blob { opacity: .2; mix-blend-mode: screen; }
+.mesh-cyberpunk .b1 { background: #FF2EA6; }
+.mesh-cyberpunk .b2 { background: #00E5FF; }
+.mesh-cyberpunk::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  left: -18%;
+  right: -18%;
+  bottom: -22%;
+  height: 62%;
+  transform: perspective(560px) rotateX(61deg);
+  transform-origin: center bottom;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,229,255,.32) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(0deg, rgba(255,46,166,.25) 0 1px, transparent 1px 34px);
+  mask-image: linear-gradient(to top, #000 10%, transparent 95%);
+  animation: jb-cyber-grid-pulse 8s ease-in-out infinite alternate;
+}
+.mesh-cyberpunk::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .14;
+  background: repeating-linear-gradient(100deg, transparent 0 18px, rgba(160,220,255,.35) 19px, transparent 20px 42px);
+  animation: jb-cyber-rain 2.4s linear infinite;
+}
+@keyframes jb-cyber-grid-pulse {
+  from { opacity: .48; }
+  to { opacity: .9; }
+}
+@keyframes jb-cyber-rain {
+  from { background-position: 0 -80px; }
+  to { background-position: 0 80px; }
+}
+
+/* Six background choices: three per row, with full-size tap targets. */
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(3, 64px);
+  gap: .75rem;
+}
+.swatch.mesh-black {
+  background: #000;
+  color: #fff;
+  border-color: #d1d5db;
+}
+.swatch.mesh-black.on {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.8);
+}
+.swatch.mesh-white {
+  background: #fff;
+  color: #111827;
+  border-color: #9ca3af;
+  text-shadow: none;
+}
+.swatch.mesh-white.on {
+  border-color: #111827;
+  box-shadow: 0 0 0 3px #FF2EA6;
+}
+.swatch.mesh-cyberpunk .swatch-label {
+  font-size: 7px;
+  letter-spacing: .01em;
+  text-shadow: 0 1px 5px #000;
+}
+
+/* Keep black and white backgrounds truly solid behind the scroll layer. */
+.sheet[data-background="black"] .sheet-scroll,
+.sheet[data-background="white"] .sheet-scroll {
+  background: transparent;
+}
+.sheet[data-background="white"] .sheet-scroll {
+  color: #111827;
+}
+.sheet[data-background="white"] .sheet-scroll .card {
+  color: #f6f1ea;
+}
+.sheet[data-background="white"] .sheet-scroll .card h3 {
+  color: rgba(246,241,234,.82);
+}
+.sheet[data-background="white"] .sheet-bar .pill,
+.sheet[data-background="white"] .who .status-line,
+.sheet[data-background="white"] .who .stats .pill {
+  color: #111827;
+  border-color: rgba(17,24,39,.24);
+  background: rgba(255,255,255,.76);
+}
+.sheet[data-background="white"] .who .name-input {
+  color: #111827;
+  background: rgba(255,255,255,.92);
+  border: 1px solid #cbd5e1;
+}
+.sheet[data-background="white"] .sheet-scroll .jb-destination-content > .jb-kicker,
+.sheet[data-background="white"] .sheet-scroll .jb-destination-content > p {
+  color: #111827;
+}
+
+/* New pet sprites reuse the existing animated sprite renderer. */
+.jb-pet-baby-t-rex img {
+  filter: drop-shadow(0 0 10px rgba(163,230,53,.65)) drop-shadow(0 5px 7px rgba(0,0,0,.3));
+}
+.jb-pet-pastel-idol img {
+  filter: drop-shadow(0 0 10px rgba(255,46,166,.55)) drop-shadow(0 0 18px rgba(0,229,255,.38));
+}
+.jb-pet-picker-sprite.jb-pet-baby-t-rex img {
+  max-width: 82%;
+}
+.jb-pet-picker-sprite.jb-pet-pastel-idol img {
+  transform: scale(1.12);
+  transform-origin: center 24%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesh-cyberpunk::before,
+  .mesh-cyberpunk::after {
+    animation: none !important;
+  }
+}

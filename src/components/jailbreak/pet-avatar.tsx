@@ -12,6 +12,8 @@ export type PetId =
   | "dragonling"
   | "penguin"
   | "unicorn"
+  | "baby-t-rex"
+  | "pastel-idol"
 
 type Props = { petId: string; className?: string };
 
@@ -92,11 +94,13 @@ export function PetAvatar({ petId, className = "" }: Props) {
     "dragonling": "/pets/dragonling.png",
     "penguin": "/pets/penguin.png",
     "unicorn": "/pets/unicorn.png",
+    "baby-t-rex": "/pets/baby-t-rex.png",
+    "pastel-idol": "/pets/pastel-idol.png",
   };
   const rosterSprite = rosterSprites[petId];
   if (rosterSprite) {
     return (
-      <div className={`jb-pet-avatar jb-pet-mochi jb-pet-roster ${className}`} aria-hidden="true">
+      <div className={`jb-pet-avatar jb-pet-mochi jb-pet-roster jb-pet-${petId} ${className}`} aria-hidden="true">
         <img src={rosterSprite} alt="" draggable={false} />
       </div>
     );

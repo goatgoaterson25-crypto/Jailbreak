@@ -7,7 +7,7 @@ import { ProfileAccountHub } from "./profile-account-hub";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 const CHIPS = ["🦋", "✨", "💅", "🌙", "🌸"];
-const BACKGROUNDS: Background[] = ["galaxy", "clouds", "neon"];
+const BACKGROUNDS: Background[] = ["galaxy", "clouds", "neon", "black", "white", "cyberpunk"];
 const AURAS: Aura[] = ["pink", "gold", "blue"];
 
 export function Overlays({ butterflies, sparkles }: { butterflies: boolean; sparkles: boolean }) {
@@ -785,6 +785,7 @@ export function ProfileSheet({
   return (
     <div
       className={open ? "sheet open" : "sheet"}
+      data-background={background}
       aria-hidden={!open}
       onPointerDown={(e) => {
         e.stopPropagation();

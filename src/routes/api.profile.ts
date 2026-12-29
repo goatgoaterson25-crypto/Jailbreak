@@ -11,6 +11,8 @@ const PETS = new Set([
   "puppy-miya",
   "kitten-kita",
   "mochi",
+  "baby-t-rex",
+  "pastel-idol",
   "unicorn",
   "penguin",
   "dragonling",
@@ -25,7 +27,7 @@ const OUTFITS = new Set([
   "royal-glow",
 ]);
 const AURAS = new Set(["pink", "gold", "blue"]);
-const BACKGROUNDS = new Set(["galaxy", "clouds", "neon"]);
+const BACKGROUNDS = new Set(["galaxy", "clouds", "neon", "black", "white", "cyberpunk"]);
 const AVATARS: Record<string, string> = {
   "boy-milo-happy": "/avatars/milo-happy.png",
   "boy-milo-wink": "/avatars/milo-wink.png",
@@ -142,6 +144,8 @@ export const Route = createFileRoute("/api/profile")({
             petId === "robo-pup" ? "Bolt" :
             petId === "dragonling" ? "Ember" :
             petId === "penguin" ? "Pebble" :
+            petId === "baby-t-rex" ? "Rexy" :
+            petId === "pastel-idol" ? "Lumi" :
             petId === "unicorn" ? "Nova" :
             petId === "mochi" ? "Mochi" :
             petId === "puppy-miya" ? "Miya" :

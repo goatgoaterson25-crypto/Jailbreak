@@ -19,6 +19,8 @@ type PetId =
   | "dragonling"
   | "penguin"
   | "unicorn"
+  | "baby-t-rex"
+  | "pastel-idol"
 type OutfitId = "street-black" | "cloud-runner" | "neon-night" | "royal-glow";
 
 type AvatarChoice = { id: string; url: string; label: string };
@@ -48,7 +50,7 @@ type SavedProfile = {
   petXp: number;
   outfitId: OutfitId;
   aura: "pink" | "gold" | "blue";
-  background: "galaxy" | "clouds" | "neon";
+  background: "galaxy" | "clouds" | "neon" | "black" | "white" | "cyberpunk";
   butterflies: boolean;
   sparkles: boolean;
   nameDrop: string;
@@ -87,6 +89,8 @@ const PETS: { id: PetId; title: string; detail: string; glyph: string; defaultNa
   { id: "penguin", title: "Penguin", detail: "Sweet waddly penguin who slides into conversations", glyph: "🐧", defaultName: "Pebble" },
   { id: "unicorn", title: "Unicorn", detail: "Gentle rainbow-maned unicorn with main character energy", glyph: "🦄", defaultName: "Nova" },
   { id: "mochi", title: "Mochi", detail: "Bouncy, music-obsessed bear who dances to every notification", glyph: "🧸", defaultName: "Mochi" },
+  { id: "baby-t-rex", title: "Baby T-Rex", detail: "Tiny arms, huge roar energy, tries to look scary and immediately gets distracted by snacks", glyph: "🦖", defaultName: "Rexy" },
+  { id: "pastel-idol", title: "Pastel Idol", detail: "Dreamy pastel idol who treats every profile like a tiny stage and never goes anywhere without her plush", glyph: "🎀", defaultName: "Lumi" },
 ];
 
 const OUTFITS: { id: OutfitId; title: string; detail: string; locked?: boolean }[] = [
@@ -427,7 +431,7 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
               <div className="jb-pet-grid">
                 {PETS.map((pet) => (
                   <button type="button" key={pet.id} className={profile.petId === pet.id ? "jb-pet-choice selected" : "jb-pet-choice"} onClick={() => update("petId", pet.id)}>
-                    {pet.id === "shadow-cat" || pet.id === "neon-fox" || pet.id === "robo-pup" || pet.id === "dragonling" || pet.id === "penguin" || pet.id === "microduck-classic" || pet.id === "unicorn" ? (
+                    {pet.id === "shadow-cat" || pet.id === "neon-fox" || pet.id === "robo-pup" || pet.id === "dragonling" || pet.id === "penguin" || pet.id === "microduck-classic" || pet.id === "unicorn" || pet.id === "baby-t-rex" || pet.id === "pastel-idol" ? (
                       <PetAvatar petId={pet.id} className="jb-pet-picker-sprite" />
                     ) : <span>{pet.glyph}</span>}<b>{pet.title}</b><small>{pet.detail}</small>
                   </button>

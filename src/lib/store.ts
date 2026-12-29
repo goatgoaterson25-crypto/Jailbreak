@@ -480,7 +480,7 @@ export const useJail = create<JailState>((set, get) => ({
         name: clampName(saved?.name || current.name) || "anya 🦋✨",
         aura: saved?.aura === "gold" || saved?.aura === "blue" || saved?.aura === "pink" ? saved.aura : current.aura,
         background:
-          saved?.background === "clouds" || saved?.background === "neon" || saved?.background === "galaxy"
+          saved?.background === "clouds" || saved?.background === "neon" || saved?.background === "black" || saved?.background === "white" || saved?.background === "cyberpunk" || saved?.background === "galaxy"
             ? saved.background
             : current.background,
         butterflies: saved ? Boolean(saved.butterflies) : current.butterflies,

@@ -2018,3 +2018,41 @@
     animation: none !important;
   }
 }
+
+
+/* Jailbreak seven-pet roster sprites */
+.jb-pet-roster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 9px rgba(0, 225, 255, .22));
+  animation: jb-roster-idle 3.2s ease-in-out infinite;
+}
+.jb-pet-picker-sprite {
+  display: flex;
+  width: 100%;
+  height: 68px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.jb-pet-picker-sprite img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+@keyframes jb-roster-idle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.015); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jb-pet-roster img { animation: none; }
+}

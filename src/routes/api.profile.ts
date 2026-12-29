@@ -11,6 +11,13 @@ const PETS = new Set([
   "puppy-miya",
   "kitten-kita",
   "mochi",
+  "unicorn",
+  "microduck",
+  "penguin",
+  "dragonling",
+  "robo-pup",
+  "neon-fox",
+  "shadow-cat",
 ]);
 const OUTFITS = new Set([
   "street-black",
@@ -131,6 +138,13 @@ export const Route = createFileRoute("/api/profile")({
             : "microduck-classic";
 
           const defaultPetName =
+            petId === "shadow-cat" ? "Shadow" :
+            petId === "neon-fox" ? "Neon" :
+            petId === "robo-pup" ? "Bolt" :
+            petId === "dragonling" ? "Ember" :
+            petId === "penguin" ? "Pebble" :
+            petId === "microduck" ? "Micro" :
+            petId === "unicorn" ? "Nova" :
             petId === "mochi" ? "Mochi" :
             petId === "puppy-miya" ? "Miya" :
             petId === "kitten-kita" ? "Kita" :

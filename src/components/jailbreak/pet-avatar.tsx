@@ -5,7 +5,14 @@ export type PetId =
   | "microduck-neon"
   | "puppy-miya"
   | "kitten-kita"
-  | "mochi";
+  | "mochi"
+  | "shadow-cat"
+  | "neon-fox"
+  | "robo-pup"
+  | "dragonling"
+  | "penguin"
+  | "microduck"
+  | "unicorn"
 
 type Props = { petId: string; className?: string };
 
@@ -77,6 +84,23 @@ export function PetAvatar({ petId, className = "" }: Props) {
   }
   if (petId === "mochi") {
     return <div className={`jb-pet-avatar jb-pet-mochi ${className}`} aria-hidden="true"><img src="/pets/mochi.png" alt="" draggable={false} /></div>;
+  }
+  const rosterSprites: Record<string, string> = {
+    "microduck-classic": "/pets/microduck.png",
+    "shadow-cat": "/pets/shadow-cat.png",
+    "neon-fox": "/pets/neon-fox.png",
+    "robo-pup": "/pets/robo-pup.png",
+    "dragonling": "/pets/dragonling.png",
+    "penguin": "/pets/penguin.png",
+    "unicorn": "/pets/unicorn.png",
+  };
+  const rosterSprite = rosterSprites[petId];
+  if (rosterSprite) {
+    return (
+      <div className={`jb-pet-avatar jb-pet-mochi jb-pet-roster ${className}`} aria-hidden="true">
+        <img src={rosterSprite} alt="" draggable={false} />
+      </div>
+    );
   }
   return (
     <div className={`jb-duck jb-duck-${petId} ${className}`} aria-hidden="true">

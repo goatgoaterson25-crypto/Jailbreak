@@ -12,7 +12,14 @@ type PetId =
   | "microduck-neon"
   | "puppy-miya"
   | "kitten-kita"
-  | "mochi";
+  | "mochi"
+  | "shadow-cat"
+  | "neon-fox"
+  | "robo-pup"
+  | "dragonling"
+  | "penguin"
+  | "microduck"
+  | "unicorn"
 type OutfitId = "street-black" | "cloud-runner" | "neon-night" | "royal-glow";
 
 type AvatarChoice = { id: string; url: string; label: string };
@@ -74,6 +81,13 @@ const PETS: { id: PetId; title: string; detail: string; glyph: string; defaultNa
   { id: "microduck-neon", title: "Voltage Duck", detail: "Bright city energy", glyph: "⚡", defaultName: "Voltage" },
   { id: "puppy-miya", title: "Miya", detail: "A tiny sunshine puppy", glyph: "🐶", defaultName: "Miya" },
   { id: "kitten-kita", title: "Kita", detail: "A little cloud-soft kitten", glyph: "🐱", defaultName: "Kita" },
+  { id: "shadow-cat", title: "Shadow Cat", detail: "Cool, mysterious night cat who follows you everywhere", glyph: "🐈‍⬛", defaultName: "Shadow" },
+  { id: "neon-fox", title: "Neon Fox", detail: "Sly electric fox with a purple and cyan glow", glyph: "🦊", defaultName: "Neon" },
+  { id: "robo-pup", title: "Robo Pup", detail: "Loyal robot puppy who beeps when happy", glyph: "🤖", defaultName: "Bolt" },
+  { id: "dragonling", title: "Dragonling", detail: "Brave baby dragon with tiny fiery hiccups", glyph: "🐉", defaultName: "Ember" },
+  { id: "penguin", title: "Penguin", detail: "Sweet waddly penguin who slides into conversations", glyph: "🐧", defaultName: "Pebble" },
+  { id: "microduck", title: "Microduck", detail: "Tiny duck with huge confidence and sunglasses", glyph: "🦆", defaultName: "Micro" },
+  { id: "unicorn", title: "Unicorn", detail: "Gentle rainbow-maned unicorn with main character energy", glyph: "🦄", defaultName: "Nova" },
   { id: "mochi", title: "Mochi", detail: "Bouncy, music-obsessed bear who dances to every notification", glyph: "🧸", defaultName: "Mochi" },
 ];
 
@@ -415,7 +429,9 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
               <div className="jb-pet-grid">
                 {PETS.map((pet) => (
                   <button type="button" key={pet.id} className={profile.petId === pet.id ? "jb-pet-choice selected" : "jb-pet-choice"} onClick={() => update("petId", pet.id)}>
-                    <span>{pet.glyph}</span><b>{pet.title}</b><small>{pet.detail}</small>
+                    {pet.id === "shadow-cat" || pet.id === "neon-fox" || pet.id === "robo-pup" || pet.id === "dragonling" || pet.id === "penguin" || pet.id === "microduck" || pet.id === "unicorn" ? (
+                      <PetAvatar petId={pet.id} className="jb-pet-picker-sprite" />
+                    ) : <span>{pet.glyph}</span>}<b>{pet.title}</b><small>{pet.detail}</small>
                   </button>
                 ))}
               </div>

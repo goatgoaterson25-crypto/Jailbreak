@@ -72,6 +72,7 @@ test("the auth schema ships outside the globbed directory", () => {
       '0009_competition_rate_limits.sql',
       '0010_persistent_hearts.sql',
       '0010_user_profile_default_avatars.sql',
+      '0011_profile_backgrounds.sql',
     ],
   );
   assert.equal(topLevel.includes("0001_auth.sql"), false);
@@ -114,4 +115,17 @@ test("competition rate-limit migration creates bounded per-account counters", ()
   assert.match(migration, /PRIMARY KEY \(user_id, action\)/);
   assert.match(migration, /CHECK \(action IN \('credit', 'follow'\)\)/);
   assert.match(migration, /CHECK \(request_count >= 0\)/);
+});
+
+
+test("profile background migration allows all six backgrounds", () => {
+  const migration = readFileSync(
+    join(projectRoot(), "migrations", "0011_profile_backgrounds.sql"),
+    "utf8",
+  );
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS jailbreak_user_profiles_background_check/);
+  assert.match(
+    migration,
+    /CHECK \(background IN \('galaxy', 'clouds', 'neon', 'black', 'white', 'cyberpunk'\)\)/,
+  );
 });

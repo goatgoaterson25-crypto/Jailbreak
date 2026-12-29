@@ -4,7 +4,8 @@ export type PetId =
   | "microduck-shadow"
   | "microduck-neon"
   | "puppy-miya"
-  | "kitten-kita";
+  | "kitten-kita"
+  | "mochi";
 
 type Props = { petId: string; className?: string };
 
@@ -73,6 +74,9 @@ export function PetAvatar({ petId, className = "" }: Props) {
   }
   if (petId === "kitten-kita") {
     return <div className={`jb-pet-avatar jb-pet-kitten ${className}`} aria-hidden="true"><Kita /></div>;
+  }
+  if (petId === "mochi") {
+    return <div className={`jb-pet-avatar jb-pet-mochi ${className}`} aria-hidden="true"><img src="/pets/mochi.png" alt="" draggable={false} /></div>;
   }
   return (
     <div className={`jb-duck jb-duck-${petId} ${className}`} aria-hidden="true">

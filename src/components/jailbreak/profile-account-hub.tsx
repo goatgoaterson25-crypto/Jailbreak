@@ -11,7 +11,8 @@ type PetId =
   | "microduck-shadow"
   | "microduck-neon"
   | "puppy-miya"
-  | "kitten-kita";
+  | "kitten-kita"
+  | "mochi";
 type OutfitId = "street-black" | "cloud-runner" | "neon-night" | "royal-glow";
 
 type AvatarChoice = { id: string; url: string; label: string };
@@ -73,6 +74,7 @@ const PETS: { id: PetId; title: string; detail: string; glyph: string; defaultNa
   { id: "microduck-neon", title: "Voltage Duck", detail: "Bright city energy", glyph: "⚡", defaultName: "Voltage" },
   { id: "puppy-miya", title: "Miya", detail: "A tiny sunshine puppy", glyph: "🐶", defaultName: "Miya" },
   { id: "kitten-kita", title: "Kita", detail: "A little cloud-soft kitten", glyph: "🐱", defaultName: "Kita" },
+  { id: "mochi", title: "Mochi", detail: "Bouncy, music-obsessed bear who dances to every notification", glyph: "🧸", defaultName: "Mochi" },
 ];
 
 const OUTFITS: { id: OutfitId; title: string; detail: string; locked?: boolean }[] = [

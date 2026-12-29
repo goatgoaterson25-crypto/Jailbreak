@@ -1961,3 +1961,60 @@
 .jb-avatar-choice-image.is-broken:after{content:"🐥";font-size:1.2rem}
 .jb-avatar-choice small{font-size:.56rem;line-height:1.1;opacity:.8;overflow-wrap:anywhere;text-align:center}
 .jb-avatar-remove{display:block;margin-top:.6rem;font-size:.7rem}
+
+
+/* MOCHI PET VISUAL UPGRADE */
+.jb-pet-mochi {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  transform-origin: 50% 90%;
+}
+.jb-pet-mochi img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 5px 5px rgba(0,0,0,.28));
+  animation: jb-mochi-idle 2.7s ease-in-out infinite;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.jb-companion-pet-mochi .jb-pet-mochi::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 22%;
+  right: 22%;
+  bottom: 5%;
+  height: 10%;
+  border-radius: 50%;
+  background: rgba(0,0,0,.32);
+  filter: blur(5px);
+  animation: jb-mochi-shadow 2.7s ease-in-out infinite;
+}
+.jb-companion-pet-mochi.jb-companion-celebrate .jb-pet-mochi img,
+.jb-companion-pet-mochi.jb-companion-fire .jb-pet-mochi img {
+  animation: jb-mochi-dance .38s ease-in-out 4;
+}
+@keyframes jb-mochi-idle {
+  0%,100% { transform: translateY(0) scale(1,1); }
+  50% { transform: translateY(-3px) scale(1.015,.99); }
+}
+@keyframes jb-mochi-shadow {
+  0%,100% { opacity:.8; transform:scaleX(1); }
+  50% { opacity:.45; transform:scaleX(.82); }
+}
+@keyframes jb-mochi-dance {
+  0%,100% { transform:translateY(0) rotate(0) scale(1); }
+  25% { transform:translateY(-7px) rotate(-8deg) scale(1.04,.97); }
+  75% { transform:translateY(-7px) rotate(8deg) scale(1.04,.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jb-pet-mochi img,
+  .jb-companion-pet-mochi .jb-pet-mochi::after {
+    animation: none !important;
+  }
+}

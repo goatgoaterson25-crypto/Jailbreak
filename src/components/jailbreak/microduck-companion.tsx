@@ -113,7 +113,7 @@ export function MicroduckCompanion() {
   return (
     <button
       type="button"
-      className={`jb-companion jb-companion-${mood}${pageVisible ? "" : " jb-companion-paused"}`}
+      className={`jb-companion jb-companion-${mood} jb-companion-pet-${petId}${pageVisible ? "" : " jb-companion-paused"}`}
       style={{ left: position.x, top: position.y }}
       aria-label={`${petName || "Microduck"}. Hold and drag anywhere. Drop in the center to hide until next session.`}
       onPointerDown={down}

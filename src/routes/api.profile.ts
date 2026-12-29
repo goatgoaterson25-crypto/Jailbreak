@@ -12,7 +12,6 @@ const PETS = new Set([
   "kitten-kita",
   "mochi",
   "unicorn",
-  "microduck",
   "penguin",
   "dragonling",
   "robo-pup",
@@ -143,7 +142,6 @@ export const Route = createFileRoute("/api/profile")({
             petId === "robo-pup" ? "Bolt" :
             petId === "dragonling" ? "Ember" :
             petId === "penguin" ? "Pebble" :
-            petId === "microduck" ? "Micro" :
             petId === "unicorn" ? "Nova" :
             petId === "mochi" ? "Mochi" :
             petId === "puppy-miya" ? "Miya" :

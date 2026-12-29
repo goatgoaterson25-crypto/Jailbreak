@@ -1,0 +1,80 @@
+name: Build Jailbreak Android APK
+
+on:
+  push:
+    branches: [main, release/jailbreak-full-pet-upgrade-20261216]
+    paths:
+      - '.github/workflows/android-apk.yml'
+      - 'public/pets/**'
+      - 'src/components/jailbreak/**'
+      - 'src/routes/api.profile.ts'
+      - 'src/styles.css'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Create native wrapper
+        run: |
+          mkdir -p "$RUNNER_TEMP/jailbreak-wrapper"
+          cd "$RUNNER_TEMP/jailbreak-wrapper"
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/android@7 @capacitor/cli@7
+          mkdir -p www
+          echo '<html><body>Jailbreak</body></html>' > www/index.html
+          cat > capacitor.config.json <<'CONFIG'
+          {
+            "appId": "com.jailbreak.app",
+            "appName": "Jailbreak",
+            "webDir": "www",
+            "server": {
+              "url": "https://jailbreak-two.vercel.app",
+              "cleartext": false
+            }
+          }
+          CONFIG
+          npx cap add android
+      - name: Generate launcher icon
+        run: |
+          python3 -m venv "$RUNNER_TEMP/icon-env"
+          "$RUNNER_TEMP/icon-env/bin/pip" install pillow
+          cd "$RUNNER_TEMP/jailbreak-wrapper"
+          "$RUNNER_TEMP/icon-env/bin/python" - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          from pathlib import Path
+          base = Path("android/app/src/main/res")
+          im = Image.new("RGB", (512, 512), "#060608")
+          d = ImageDraw.Draw(im)
+          d.rounded_rectangle((35,35,477,477), radius=92, fill="#17121e", outline="#ff36a6", width=15)
+          font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 320)
+          d.text((256,240), "J", font=font, fill="#ff36a6", anchor="mm")
+          for density,size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              folder = base / ("mipmap-" + density)
+              folder.mkdir(exist_ok=True)
+              for name in ("ic_launcher.png","ic_launcher_round.png","ic_launcher_foreground.png"):
+                  im.resize((size,size), Image.Resampling.LANCZOS).save(folder/name)
+          for f in base.glob("mipmap-anydpi*/ic_launcher*.xml"):
+              f.unlink()
+          PY
+      - name: Build APK
+        run: |
+          cd "$RUNNER_TEMP/jailbreak-wrapper/android"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jailbreak-Android-APK
+          path: ${{ runner.temp }}/jailbreak-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

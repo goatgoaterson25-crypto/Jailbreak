@@ -11,7 +11,6 @@ export type PetId =
   | "robo-pup"
   | "dragonling"
   | "penguin"
-  | "microduck"
   | "unicorn"
 
 type Props = { petId: string; className?: string };

@@ -8,6 +8,14 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 const CHIPS = ["🦋", "✨", "💅", "🌙", "🌸"];
 const BACKGROUNDS: Background[] = ["galaxy", "clouds", "neon", "black", "white", "cyberpunk"];
+const BACKGROUND_SURFACE_THEME: Record<Background, "light" | "dark"> = {
+  galaxy: "dark",
+  clouds: "dark",
+  neon: "dark",
+  black: "dark",
+  white: "light",
+  cyberpunk: "dark",
+};
 const AURAS: Aura[] = ["pink", "gold", "blue"];
 
 export function Overlays({ butterflies, sparkles }: { butterflies: boolean; sparkles: boolean }) {
@@ -786,6 +794,7 @@ export function ProfileSheet({
     <div
       className={open ? "sheet open" : "sheet"}
       data-background={background}
+      data-surface-theme={BACKGROUND_SURFACE_THEME[background]}
       aria-hidden={!open}
       onPointerDown={(e) => {
         e.stopPropagation();
@@ -889,6 +898,7 @@ export function ProfileSheet({
                 onChange={(e) => setName(e.target.value)}
               />
               <p className="status-line">{status}</p>
+              <p className="profile-preview-caption">how others see you</p>
               <div className="stats">
                 <span className="pill">❤️ {fmt(creatorHearts)}</span>
                 <span className="pill">👥 {crowd}</span>
@@ -896,99 +906,8 @@ export function ProfileSheet({
               </div>
             </div>
 
-            <ProfileAccountHub view="account" />
-
             {user ? (
               <>
-                <section className="card">
-                  <h3>3D backgrounds <span>tap to switch</span></h3>
-                  <div className="swatches">
-                    {BACKGROUNDS.map((bg) => (
-                      <button
-                        key={bg}
-                        type="button"
-                        className={background === bg ? `swatch on mesh-${bg}` : `swatch mesh-${bg}`}
-                        aria-pressed={background === bg}
-                        onClick={() => setBackground(bg)}
-                      >
-                        <span className="swatch-label">{bg}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="card">
-                  <h3>Overlays <span>on the floor too</span></h3>
-                  <div className="toggles">
-                    <button
-                      type="button"
-                      className={butterflies ? "toggle on" : "toggle"}
-                      aria-pressed={butterflies}
-                      onClick={toggleButterflies}
-                    >
-                      🦋 butterflies {butterflies ? "on" : "off"}
-                    </button>
-                    <button
-                      type="button"
-                      className={sparkles ? "toggle on" : "toggle"}
-                      aria-pressed={sparkles}
-                      onClick={toggleSparkles}
-                    >
-                      ✨ sparkles {sparkles ? "on" : "off"}
-                    </button>
-                  </div>
-                </section>
-
-                <section className="card">
-                  <h3>Aura <span>{isQueen ? "queen gold takes tonight" : "your color"}</span></h3>
-                  <div className="swatches">
-                    {AURAS.map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        className={aura === color ? "swatch on" : "swatch"}
-                        aria-pressed={aura === color}
-                        onClick={() => setAura(color)}
-                      >
-                        <span className={`aura aura-${color}`} />
-                        <span className="swatch-label">{color}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="toggles">
-                    <button
-                      type="button"
-                      className={filterOn ? "toggle on" : "toggle"}
-                      disabled={!filterUnlocked}
-                      aria-pressed={filterOn}
-                      onClick={toggleFilter}
-                    >
-                      {filterUnlocked ? (filterOn ? "Glitch filter on" : "Glitch filter off") : "Filter locked"}
-                    </button>
-                  </div>
-                  <p className="tip">
-                    {moneyGun
-                      ? "Money gun is live. Hold two fingers on a loop."
-                      : "Fill 3 treats to unlock the money gun."}
-                  </p>
-                </section>
-
-                <section className="card">
-                  <h3>Name drip <span>tap to add</span></h3>
-                  <div className="chips">
-                    {CHIPS.map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        className="chip"
-                        onClick={() => addEmoji(emoji)}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
                 <section className="card">
                   <div className="archive-head">
                     <span>YOUR VIDEOS</span>
@@ -1039,6 +958,109 @@ export function ProfileSheet({
                 <button className="go" type="button" onClick={onAdd}>
                   Add more videos
                 </button>
+
+                <section className="card">
+                  <h3>3D backgrounds <span>tap to switch</span></h3>
+                  <div className="swatches">
+                    {BACKGROUNDS.map((bg) => (
+                      <button
+                        key={bg}
+                        type="button"
+                        className={background === bg ? `swatch on mesh-${bg}` : `swatch mesh-${bg}`}
+                        aria-pressed={background === bg}
+                        onClick={() => setBackground(bg)}
+                      >
+                        <span className="swatch-label">{bg}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+
+
+                <section className="card">
+                  <h3>Aura <span>{isQueen ? "queen gold takes tonight" : "your color"}</span></h3>
+                  <div className="swatches">
+                    {AURAS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        className={aura === color ? "swatch on" : "swatch"}
+                        aria-pressed={aura === color}
+                        onClick={() => setAura(color)}
+                      >
+                        <span className={`aura aura-${color}`} />
+                        <span className="swatch-label">{color}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <p className="tip">
+                    {moneyGun
+                      ? "Money gun is live. Hold two fingers on a loop."
+                      : "Fill 3 treats to unlock the money gun."}
+                  </p>
+                </section>
+
+
+
+                <section className="card">
+                  <h3>Overlays <span>on the floor too</span></h3>
+                  <div className="toggles">
+                    <button
+                      type="button"
+                      className={butterflies ? "toggle on" : "toggle"}
+                      aria-pressed={butterflies}
+                      onClick={toggleButterflies}
+                    >
+                      🦋 butterflies {butterflies ? "on" : "off"}
+                    </button>
+                    <button
+                      type="button"
+                      className={sparkles ? "toggle on" : "toggle"}
+                      aria-pressed={sparkles}
+                      onClick={toggleSparkles}
+                    >
+                      ✨ sparkles {sparkles ? "on" : "off"}
+                    </button>
+                  </div>
+                </section>
+
+
+
+                <section className="card">
+                  <h3>Name drip <span>tap to add</span></h3>
+                  <div className="chips">
+                    {CHIPS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        className="chip"
+                        onClick={() => addEmoji(emoji)}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+
+
+
+                <section className="card">
+                  <h3>Filter</h3>
+                  <div className="toggles">
+                    <button
+                      type="button"
+                      className={filterOn ? "toggle on" : "toggle"}
+                      disabled={!filterUnlocked}
+                      aria-pressed={filterOn}
+                      onClick={toggleFilter}
+                    >
+                      {filterUnlocked ? (filterOn ? "Glitch filter on" : "Glitch filter off") : "Filter locked"}
+                    </button>
+                  </div>
+                </section>
               </>
             ) : (
               <p className="tip">
@@ -1046,6 +1068,8 @@ export function ProfileSheet({
                 to claim and save your profile.
               </p>
             )}
+
+            <ProfileAccountHub view="account" />
           </section>
         ) : null}
 

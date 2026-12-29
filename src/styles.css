@@ -2191,3 +2191,221 @@
     animation: none !important;
   }
 }
+
+
+/* PROFILE THEME TOKENS — Phase 1 */
+.sheet[data-surface-theme="dark"] {
+  color-scheme: dark;
+  --profile-bg: rgba(6, 6, 8, .46);
+  --profile-surface: rgba(0, 0, 0, .32);
+  --profile-surface-2: rgba(255, 255, 255, .06);
+  --profile-chip: rgba(255, 255, 255, .06);
+  --profile-input: rgba(0, 0, 0, .28);
+  --profile-ink: #f6f1ea;
+  --profile-ink-2: rgba(246, 241, 234, .72);
+  --profile-border: rgba(255, 255, 255, .14);
+  --profile-shadow: 0 12px 32px rgba(0, 0, 0, .24);
+  --profile-selected-bg: #f6f1ea;
+  --profile-selected-ink: #060608;
+}
+
+.sheet[data-surface-theme="light"] {
+  color-scheme: light;
+  --profile-bg: #FFFFFF;
+  --profile-surface: #FFFFFF;
+  --profile-surface-2: #F5F5F9;
+  --profile-chip: #EFEFF5;
+  --profile-input: #F5F5F9;
+  --profile-ink: #11111A;
+  --profile-ink-2: rgba(17, 17, 26, .64);
+  --profile-border: rgba(17, 17, 26, .10);
+  --profile-shadow: 0 12px 32px rgba(17, 17, 26, .08);
+  --profile-selected-bg: #11111A;
+  --profile-selected-ink: #FFFFFF;
+}
+
+.sheet[data-surface-theme] .sheet-scroll {
+  color: var(--profile-ink);
+  background: var(--profile-bg);
+  padding-bottom: calc(8rem + env(safe-area-inset-bottom));
+  transition: background-color .25s ease, color .25s ease;
+}
+
+.sheet[data-surface-theme] .sheet-scroll .card {
+  color: var(--profile-ink);
+  background: var(--profile-surface);
+  border-color: var(--profile-border);
+  box-shadow: var(--profile-shadow);
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease;
+}
+
+.sheet[data-surface-theme] .sheet-scroll .card h3,
+.sheet[data-surface-theme] .sheet-scroll .archive-head,
+.sheet[data-surface-theme] .sheet-scroll .jb-kicker,
+.sheet[data-surface-theme] .sheet-scroll .jb-section-title {
+  color: var(--profile-ink);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .tip,
+.sheet[data-surface-theme] .sheet-scroll .jb-muted,
+.sheet[data-surface-theme] .sheet-scroll .jb-field > span,
+.sheet[data-surface-theme] .sheet-scroll .jb-field > .jb-muted,
+.sheet[data-surface-theme] .sheet-scroll .jb-message {
+  color: var(--profile-ink-2);
+}
+
+.sheet[data-surface-theme] .sheet-bar .pill,
+.sheet[data-surface-theme] .who .status-line,
+.sheet[data-surface-theme] .who .stats .pill {
+  color: var(--profile-ink);
+  border-color: var(--profile-border);
+  background: var(--profile-surface);
+}
+
+.sheet[data-surface-theme] .who .name-input {
+  color: var(--profile-ink);
+  background: var(--profile-input);
+  border: 1px solid var(--profile-border);
+}
+
+.profile-preview-caption {
+  margin: .25rem 0 0;
+  color: var(--profile-ink-2);
+  font-size: .66rem;
+  letter-spacing: .08em;
+}
+
+.sheet[data-surface-theme] .sheet-scroll input:not([type="file"]),
+.sheet[data-surface-theme] .sheet-scroll textarea,
+.sheet[data-surface-theme] .sheet-scroll select {
+  color: var(--profile-ink);
+  background: var(--profile-input);
+  border-color: var(--profile-border);
+}
+
+.sheet[data-surface-theme] .sheet-scroll input::placeholder,
+.sheet[data-surface-theme] .sheet-scroll textarea::placeholder {
+  color: var(--profile-ink-2);
+  opacity: 1;
+}
+
+.sheet[data-surface-theme] .sheet-scroll .chip,
+.sheet[data-surface-theme] .sheet-scroll .toggle {
+  color: var(--profile-ink);
+  background: var(--profile-chip);
+  border-color: var(--profile-border);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .toggle.on,
+.sheet[data-surface-theme] .sheet-scroll .chip.on {
+  color: var(--profile-selected-ink);
+  background: var(--profile-selected-bg);
+  border-color: var(--profile-selected-bg);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .jb-account {
+  color: var(--profile-ink);
+  background: var(--profile-surface);
+  border-color: var(--profile-border);
+  box-shadow: var(--profile-shadow);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .jb-tabs button,
+.sheet[data-surface-theme] .sheet-scroll .jb-role,
+.sheet[data-surface-theme] .sheet-scroll .jb-pet-choice,
+.sheet[data-surface-theme] .sheet-scroll .jb-outfit,
+.sheet[data-surface-theme] .sheet-scroll .jb-solo,
+.sheet[data-surface-theme] .sheet-scroll .jb-avatar-choice {
+  color: var(--profile-ink);
+  background: var(--profile-surface-2);
+  border-color: var(--profile-border);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .jb-tabs button.active,
+.sheet[data-surface-theme] .sheet-scroll .jb-role.selected,
+.sheet[data-surface-theme] .sheet-scroll .jb-pet-choice.selected,
+.sheet[data-surface-theme] .sheet-scroll .jb-outfit.selected,
+.sheet[data-surface-theme] .sheet-scroll .jb-solo.active,
+.sheet[data-surface-theme] .sheet-scroll .jb-avatar-choice.selected {
+  color: var(--profile-selected-ink);
+  background: var(--profile-selected-bg);
+  border-color: var(--profile-selected-bg);
+  box-shadow: inset 0 0 0 1px var(--profile-border);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .jb-avatar-picker,
+.sheet[data-surface-theme] .sheet-scroll .jb-avatar-preview-image,
+.sheet[data-surface-theme] .sheet-scroll .jb-avatar-choice-image,
+.sheet[data-surface-theme] .sheet-scroll .jb-follower-card,
+.sheet[data-surface-theme] .sheet-scroll .jb-my-followers,
+.sheet[data-surface-theme] .sheet-scroll .jb-creator-preview {
+  color: var(--profile-ink);
+  background: var(--profile-surface-2);
+  border-color: var(--profile-border);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .jb-follower-heading span,
+.sheet[data-surface-theme] .sheet-scroll .jb-follower-info span,
+.sheet[data-surface-theme] .sheet-scroll .jb-creator-preview-details span,
+.sheet[data-surface-theme] .sheet-scroll .jb-pet-copy span {
+  color: var(--profile-ink-2);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .jb-pet-stage {
+  color: var(--profile-ink);
+  background: var(--profile-surface-2);
+  border-color: var(--profile-border);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .ghost,
+.sheet[data-surface-theme] .sheet-scroll .jb-logout {
+  color: var(--profile-ink);
+  border-color: var(--profile-border);
+}
+
+.sheet[data-surface-theme] .sheet-scroll .jb-destination-content > .jb-kicker,
+.sheet[data-surface-theme] .sheet-scroll .jb-destination-content > p {
+  color: var(--profile-ink-2);
+}
+
+/* The destination bar intentionally stays dark in both surface themes. */
+.sheet[data-surface-theme] .jb-destination-nav {
+  color-scheme: dark;
+  background: rgba(8, 8, 16, .96);
+  border-color: rgba(255, 255, 255, .12);
+}
+.sheet[data-surface-theme] .jb-destination {
+  color: rgba(255, 255, 255, .72);
+}
+.sheet[data-surface-theme] .jb-destination.active {
+  color: #FFFFFF;
+}
+
+/* Video counts retain a dark scrim and white text over every thumbnail. */
+.sheet[data-surface-theme] .thumb span {
+  z-index: 1;
+  color: #FFFFFF;
+  background: rgba(0, 0, 0, .72);
+}
+
+.sheet[data-surface-theme] .sheet-scroll button:focus-visible,
+.sheet[data-surface-theme] .sheet-scroll input:focus-visible,
+.sheet[data-surface-theme] .sheet-scroll select:focus-visible {
+  outline: 2px solid var(--color-pink);
+  outline-offset: 3px;
+}
+
+.sheet[data-surface-theme="light"] .swatch.mesh-white {
+  color: #11111A;
+  text-shadow: none;
+}
+.sheet[data-surface-theme="light"] .swatch.mesh-clouds {
+  color: #11111A;
+  text-shadow: 0 1px 5px rgba(255, 255, 255, .9);
+}
+.sheet[data-surface-theme="light"] .swatch.mesh-black,
+.sheet[data-surface-theme="light"] .swatch.mesh-galaxy,
+.sheet[data-surface-theme="light"] .swatch.mesh-neon,
+.sheet[data-surface-theme="light"] .swatch.mesh-cyberpunk {
+  color: #FFFFFF;
+}

@@ -460,6 +460,8 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
 
       ) : null}
 
+          {message ? <p className="jb-message">{message}</p> : null}
+          <button className="go jb-save" type="button" disabled={saving || signingOut} onClick={() => void saveProfile()}>{saving ? "Saving…" : "Save my profile"}</button>
           {view === "account" ? (
             <button
               className="ghost jb-logout"
@@ -470,8 +472,7 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
               {signingOut ? "Signing out…" : "Sign out"}
             </button>
           ) : null}
-          <button className="go jb-save" type="button" disabled={saving || signingOut} onClick={() => void saveProfile()}>{saving ? "Saving…" : "Save my profile"}</button>
-          {message ? <p className="jb-message">{message}</p> : null}
+
     </section>
   );
 }

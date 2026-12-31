@@ -356,6 +356,17 @@
   font-weight: 700;
 }
 
+.sound-toggle {
+  min-height: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: inherit;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
 .fish {
   opacity: 0.28;
   filter: grayscale(1);
@@ -439,16 +450,7 @@
   box-shadow: 0 0 8px rgba(255, 255, 255, 0.55);
 }
 
-.swipe-hint {
-  position: absolute;
-  left: 1rem;
-  right: 5.5rem;
-  bottom: calc(1.7rem + env(safe-area-inset-bottom));
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(246, 241, 234, 0.42);
-}
+
 
 .meter {
   position: absolute;

@@ -128,15 +128,39 @@ export const Route = createFileRoute("/api/profile")({
           }
 
           const body = await request.json() as Record<string, unknown>;
+          const sql = await getSql();
+
+          const existing = await sql.query(
+            `SELECT
+              handle, display_name, role, pet_enabled, pet_id, pet_name,
+              pet_level, pet_xp, outfit_id, aura, background, butterflies,
+              sparkles, name_drop, avatar_id, avatar_url
+             FROM jailbreak_user_profiles
+             WHERE user_id = $1
+             LIMIT 1`,
+            [user.id],
+          );
+          const existingProfile = existing[0] as Record<string, unknown> | undefined;
+          const supplied = (key: string) =>
+            Object.prototype.hasOwnProperty.call(body, key);
+
           const displayName = cleanText(
-            body.displayName,
+            supplied("displayName") ? body.displayName : existingProfile?.display_name,
             user.name || "Jailbreak member",
             32,
           );
-          const role = body.role === "creator" ? "creator" : "discoverer";
-          const petEnabled = body.petEnabled !== false;
-          const petId = PETS.has(String(body.petId))
+          const role = supplied("role")
+            ? (body.role === "creator" ? "creator" : "discoverer")
+            : existingProfile?.role === "creator" ? "creator" : "discoverer";
+          const petEnabled = supplied("petEnabled")
+            ? body.petEnabled !== false
+            : existingProfile?.pet_enabled !== false;
+
+          const requestedPetId = supplied("petId")
             ? String(body.petId)
+            : String(existingProfile?.pet_id ?? "microduck-classic");
+          const petId = PETS.has(requestedPetId)
+            ? requestedPetId
             : "microduck-classic";
 
           const defaultPetName =
@@ -156,38 +180,64 @@ export const Route = createFileRoute("/api/profile")({
             petId === "microduck-neon" ? "Voltage" :
             petId === "cyber_bunny" ? "Glitch" : "Microduck";
 
-          const petName = cleanText(body.petName, defaultPetName, 18);
+          const petName = cleanText(
+            supplied("petName") ? body.petName : existingProfile?.pet_name,
+            defaultPetName,
+            18,
+          );
           const petLevel = Math.max(
             1,
-            Math.min(999, Math.floor(Number(body.petLevel) || 1)),
+            Math.min(999, Math.floor(Number(
+              supplied("petLevel") ? body.petLevel : existingProfile?.pet_level
+            ) || 1)),
           );
           const petXp = Math.max(
             0,
-            Math.min(999999, Math.floor(Number(body.petXp) || 0)),
+            Math.min(999999, Math.floor(Number(
+              supplied("petXp") ? body.petXp : existingProfile?.pet_xp
+            ) || 0)),
           );
-          const outfitId = OUTFITS.has(String(body.outfitId))
-            ? String(body.outfitId)
-            : "street-black";
-          const aura = AURAS.has(String(body.aura))
-            ? String(body.aura)
-            : "pink";
-          const background = BACKGROUNDS.has(String(body.background))
-            ? String(body.background)
-            : "galaxy";
-          const butterflies = body.butterflies !== false;
-          const sparkles = body.sparkles !== false;
-          const nameDrop = cleanText(body.nameDrop, "", 80);
-          const requestedAvatarId = String(body.avatarId ?? "");
-          const avatarId = Object.prototype.hasOwnProperty.call(AVATARS, requestedAvatarId)
-            ? requestedAvatarId : "boy-milo-happy";
-          const avatarUrl = AVATARS[avatarId];
-          const sql = await getSql();
 
-          const existing = await sql.query(
-            `SELECT handle FROM jailbreak_user_profiles
-             WHERE user_id = $1 LIMIT 1`,
-            [user.id],
+          const requestedOutfit = supplied("outfitId")
+            ? String(body.outfitId)
+            : String(existingProfile?.outfit_id ?? "street-black");
+          const outfitId = OUTFITS.has(requestedOutfit)
+            ? requestedOutfit
+            : "street-black";
+
+          const requestedAura = supplied("aura")
+            ? String(body.aura)
+            : String(existingProfile?.aura ?? "pink");
+          const aura = AURAS.has(requestedAura) ? requestedAura : "pink";
+
+          const requestedBackground = supplied("background")
+            ? String(body.background)
+            : String(existingProfile?.background ?? "galaxy");
+          const background = BACKGROUNDS.has(requestedBackground)
+            ? requestedBackground
+            : "galaxy";
+
+          const butterflies = supplied("butterflies")
+            ? body.butterflies !== false
+            : existingProfile?.butterflies !== false;
+          const sparkles = supplied("sparkles")
+            ? body.sparkles !== false
+            : existingProfile?.sparkles !== false;
+          const nameDrop = cleanText(
+            supplied("nameDrop") ? body.nameDrop : existingProfile?.name_drop,
+            "",
+            80,
           );
+
+          const requestedAvatarId = supplied("avatarId")
+            ? String(body.avatarId ?? "")
+            : String(existingProfile?.avatar_id ?? "boy-milo-happy");
+          const avatarId = Object.prototype.hasOwnProperty.call(AVATARS, requestedAvatarId)
+            ? requestedAvatarId
+            : "boy-milo-happy";
+          const avatarUrl = supplied("avatarId")
+            ? AVATARS[avatarId]
+            : String(existingProfile?.avatar_url ?? AVATARS[avatarId]);
 
           const suppliedHandle =
             typeof body.handle === "string" && body.handle.trim()
@@ -195,9 +245,10 @@ export const Route = createFileRoute("/api/profile")({
               : null;
 
           const existingHandle =
-            typeof existing[0]?.handle === "string"
-              ? existing[0].handle
+            typeof existingProfile?.handle === "string"
+              ? existingProfile.handle
               : null;
+
           const handle = suppliedHandle ||
             existingHandle ||
             generatedHandle(user.id);

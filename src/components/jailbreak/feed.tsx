@@ -90,6 +90,13 @@ export function Feed() {
   const [glitchId, setGlitchId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [blocked, setBlocked] = useState(false);
+  const [muted, setMuted] = useState(() => {
+    try {
+      return window.localStorage.getItem("jailbreak-feed-muted-v1") !== "false";
+    } catch {
+      return true;
+    }
+  });
   const [hearts, setHearts] = useState<HeartBit[]>([]);
   const [money, setMoney] = useState<MoneyBit[]>([]);
 
@@ -470,7 +477,7 @@ export function Feed() {
     }
     const video = vidRef.current;
     if (video) {
-      video.muted = true;
+        video.muted = muted;
       void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
     }
   }
@@ -576,7 +583,7 @@ export function Feed() {
     useJail.getState().beginView(id);
     const video = vidRef.current;
     if (video) {
-      video.muted = true;
+        video.muted = muted;
       void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
     }
     return () => {
@@ -655,7 +662,7 @@ export function Feed() {
           ref={vidRef}
           className="cover-video"
           src={urls[clip.id]}
-          muted
+            muted={muted}
           playsInline
           autoPlay
           loop
@@ -708,6 +715,29 @@ export function Feed() {
               💖 <b key={clip.creatorHearts ?? 0} className="bump">{fmt(clip.creatorHearts ?? 0)}</b>
             </span>
           </div>
+        <button
+          type="button"
+          className="pill sound-toggle"
+          data-chrome-hit
+          aria-label={muted ? "Turn sound on" : "Mute video"}
+          aria-pressed={!muted}
+          onClick={() => {
+            const nextMuted = !muted;
+            setMuted(nextMuted);
+            try {
+              window.localStorage.setItem("jailbreak-feed-muted-v1", String(nextMuted));
+            } catch {}
+            const video = vidRef.current;
+            if (video) {
+              video.muted = nextMuted;
+              if (!nextMuted) {
+                void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+              }
+            }
+          }}
+        >
+          {muted ? "SOUND OFF" : "SOUND ON"}
+        </button>
         </div>
 
         <div className="rail" aria-hidden>
@@ -722,7 +752,6 @@ export function Feed() {
           <h2>{displayName || "anya"}</h2>
           <p>{isQueen ? `queen of ${clip.channel.toLowerCase()} • online now` : `dancing in ${clip.channel}`}</p>
         </div>
-        <p className="swipe-hint">swipe up · tap to spam · swipe left for you</p>
         <div className="watermark">JAILBREAK • shameless fun</div>
         <div className="orb-dock">
           <AuraOrb

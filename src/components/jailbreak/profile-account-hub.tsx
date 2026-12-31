@@ -433,9 +433,8 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
               <div className="jb-pet-grid">
                 {PETS.map((pet) => (
                   <button type="button" key={pet.id} className={profile.petId === pet.id ? "jb-pet-choice selected" : "jb-pet-choice"} onClick={() => update("petId", pet.id)}>
-                    {pet.id === "shadow-cat" || pet.id === "neon-fox" || pet.id === "robo-pup" || pet.id === "dragonling" || pet.id === "penguin" || pet.id === "microduck-classic" || pet.id === "unicorn" || pet.id === "baby-t-rex" || pet.id === "pastel-idol" || pet.id === "cyber_bunny" ? (
-                      <PetAvatar petId={pet.id} className="jb-pet-picker-sprite" />
-                    ) : <span>{pet.glyph}</span>}<b>{pet.title}</b><small>{pet.detail}</small>
+                    <PetAvatar petId={pet.id} className="jb-pet-picker-sprite" />
+                    <b>{pet.title}</b><small>{pet.detail}</small>
                   </button>
                 ))}
               </div>

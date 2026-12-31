@@ -797,6 +797,70 @@
   font-size: 1.55rem;
 }
 
+.name-input.name-style-clean {
+  font-family: var(--font-serif);
+}
+.name-input.name-style-hailey-serif {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  letter-spacing: .025em;
+}
+.name-input.name-style-graffiti {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-weight: 900;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.name-input.name-style-bubble {
+  font-family: "Trebuchet MS", sans-serif;
+  font-weight: 900;
+  letter-spacing: .015em;
+  text-shadow: 1px 1px 0 rgba(255,255,255,.24);
+}
+.name-input.name-style-chrome {
+  font-family: "Arial Black", sans-serif;
+  font-weight: 900;
+  letter-spacing: .025em;
+  text-shadow: 0 1px 0 rgba(255,255,255,.65),
+    0 3px 8px rgba(160,190,255,.42);
+}
+.name-input.name-style-neon {
+  font-family: "Trebuchet MS", sans-serif;
+  font-weight: 800;
+  letter-spacing: .045em;
+}
+.name-input.name-style-marker {
+  font-family: "Comic Sans MS", "Trebuchet MS", sans-serif;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+.name-input.name-effect-soft-glow {
+  text-shadow: 0 0 7px currentColor, 0 0 16px rgba(0,229,255,.45);
+}
+.name-input.name-effect-outline {
+  -webkit-text-stroke: .7px currentColor;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.45);
+}
+.name-input.name-effect-gradient {
+  text-shadow: 0 0 2px #ff7bd5, 1px 0 5px #65eaff,
+    -1px 0 5px #ff7bd5;
+}
+.name-input.name-effect-subtle-shadow {
+  text-shadow: 0 2px 4px rgba(0,0,0,.48);
+}
+.profile-name-drop {
+  max-width: min(100%, 280px);
+  margin: .45rem 0 0;
+  padding: .3rem .8rem;
+  border: 1px solid var(--profile-border, rgba(255,255,255,.2));
+  border-radius: 999px;
+  color: var(--profile-ink, var(--color-ink));
+  background: var(--profile-surface-2, rgba(255,255,255,.07));
+  font-size: .82rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 .status-line {
   margin-top: 0.45rem;
   color: rgba(246, 241, 234, 0.8);

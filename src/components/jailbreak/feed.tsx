@@ -726,7 +726,9 @@ export function Feed() {
             setMuted(nextMuted);
             try {
               window.localStorage.setItem("jailbreak-feed-muted-v1", String(nextMuted));
-            } catch {}
+            } catch {
+                // Storage may be unavailable; keep the in-memory mute state.
+              }
             const video = vidRef.current;
             if (video) {
               video.muted = nextMuted;

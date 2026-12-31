@@ -29,6 +29,39 @@ const OUTFITS = new Set([
 ]);
 const AURAS = new Set(["pink", "gold", "blue"]);
 const BACKGROUNDS = new Set(["galaxy", "clouds", "neon", "black", "white", "cyberpunk"]);
+const NAME_STYLES = new Set(["clean", "hailey-serif", "graffiti", "bubble", "chrome", "neon", "marker"]);
+const NAME_EFFECTS = new Set(["none", "soft-glow", "outline", "gradient", "subtle-shadow"]);
+const DEFAULT_SHOWCASE = {
+  careerLikes: true, followers: true, following: true, topVideos: true,
+  topFollowers: true, likedVideos: true, topCreators: true, pet: true,
+};
+
+function parseJsonValue(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try { return JSON.parse(value); } catch { return null; }
+}
+
+function normalizeOrnaments(value: unknown): string[] {
+  const parsed = parseJsonValue(value);
+  if (!Array.isArray(parsed)) return [];
+  return [...new Set(
+    parsed.filter((item): item is string =>
+      typeof item === "string" && /^[a-z0-9_-]{1,24}$/i.test(item)
+    ).map((item) => item.toLowerCase())
+  )].slice(0, 3);
+}
+
+function normalizeShowcase(value: unknown): typeof DEFAULT_SHOWCASE {
+  const parsed = parseJsonValue(value);
+  const input = parsed && typeof parsed === "object" && !Array.isArray(parsed)
+    ? parsed as Record<string, unknown>
+    : {};
+  return Object.fromEntries(
+    Object.entries(DEFAULT_SHOWCASE).map(([key, fallback]) => [
+      key, typeof input[key] === "boolean" ? input[key] : fallback,
+    ]),
+  ) as typeof DEFAULT_SHOWCASE;
+}
 const AVATARS: Record<string, string> = {
   "boy-milo-happy": "/avatars/milo-happy.png",
   "boy-milo-wink": "/avatars/milo-wink.png",
@@ -84,6 +117,10 @@ export const Route = createFileRoute("/api/profile")({
               butterflies,
               sparkles,
               name_drop AS "nameDrop",
+              name_style AS "nameStyle",
+              name_effect AS "nameEffect",
+              name_ornaments AS "nameOrnaments",
+              showcase_visibility AS "showcaseVisibility",
               avatar_id AS "avatarId",
               avatar_url AS "avatarUrl"
              FROM jailbreak_user_profiles
@@ -134,7 +171,8 @@ export const Route = createFileRoute("/api/profile")({
             `SELECT
               handle, display_name, role, pet_enabled, pet_id, pet_name,
               pet_level, pet_xp, outfit_id, aura, background, butterflies,
-              sparkles, name_drop, avatar_id, avatar_url
+              sparkles, name_drop, name_style, name_effect,
+              name_ornaments, showcase_visibility, avatar_id, avatar_url
              FROM jailbreak_user_profiles
              WHERE user_id = $1
              LIMIT 1`,
@@ -229,6 +267,25 @@ export const Route = createFileRoute("/api/profile")({
             80,
           );
 
+          const requestedNameStyle = supplied("nameStyle")
+            ? String(body.nameStyle)
+            : String(existingProfile?.name_style ?? "clean");
+          const nameStyle = NAME_STYLES.has(requestedNameStyle) ? requestedNameStyle : "clean";
+
+          const requestedNameEffect = supplied("nameEffect")
+            ? String(body.nameEffect)
+            : String(existingProfile?.name_effect ?? "none");
+          const nameEffect = NAME_EFFECTS.has(requestedNameEffect) ? requestedNameEffect : "none";
+
+          const nameOrnaments = normalizeOrnaments(
+            supplied("nameOrnaments") ? body.nameOrnaments : existingProfile?.name_ornaments
+          );
+          const showcaseVisibility = normalizeShowcase(
+            supplied("showcaseVisibility")
+              ? body.showcaseVisibility
+              : existingProfile?.showcase_visibility
+          );
+
           const requestedAvatarId = supplied("avatarId")
             ? String(body.avatarId ?? "")
             : String(existingProfile?.avatar_id ?? "boy-milo-happy");
@@ -283,10 +340,12 @@ export const Route = createFileRoute("/api/profile")({
             `INSERT INTO jailbreak_user_profiles (
               user_id, handle, display_name, role, pet_enabled, pet_id,
               pet_name, pet_level, pet_xp, outfit_id, aura, background,
-              butterflies, sparkles, name_drop, avatar_id, avatar_url, created_at, updated_at
+              butterflies, sparkles, name_drop, name_style, name_effect,
+              name_ornaments, showcase_visibility, avatar_id, avatar_url, created_at, updated_at
             )
             VALUES (
-              $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$18
+              $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
+              $16,$17,$18::jsonb,$19::jsonb,$20,$21,$22,$22
             )
             ON CONFLICT (user_id) DO UPDATE SET
               handle = EXCLUDED.handle,
@@ -303,13 +362,19 @@ export const Route = createFileRoute("/api/profile")({
               butterflies = EXCLUDED.butterflies,
               sparkles = EXCLUDED.sparkles,
               name_drop = EXCLUDED.name_drop,
+              name_style = EXCLUDED.name_style,
+              name_effect = EXCLUDED.name_effect,
+              name_ornaments = EXCLUDED.name_ornaments,
+              showcase_visibility = EXCLUDED.showcase_visibility,
               avatar_id = EXCLUDED.avatar_id,
               avatar_url = EXCLUDED.avatar_url,
               updated_at = EXCLUDED.updated_at`,
             [
               user.id, handle, displayName, role, petEnabled, petId,
               petName, petLevel, petXp, outfitId, aura, background,
-              butterflies, sparkles, nameDrop, avatarId, avatarUrl, now,
+              butterflies, sparkles, nameDrop, nameStyle, nameEffect,
+              JSON.stringify(nameOrnaments), JSON.stringify(showcaseVisibility),
+              avatarId, avatarUrl, now,
             ],
           );
 

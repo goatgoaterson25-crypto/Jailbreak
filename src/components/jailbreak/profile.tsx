@@ -571,6 +571,62 @@ function CompetitionPanel() {
   );
 }
 
+type ProfileNameStyle =
+  | "clean"
+  | "hailey-serif"
+  | "graffiti"
+  | "bubble"
+  | "chrome"
+  | "neon"
+  | "marker";
+
+type ProfileNameEffect =
+  | "none"
+  | "soft-glow"
+  | "outline"
+  | "gradient"
+  | "subtle-shadow";
+
+type ProfileCustomization = {
+  nameDrop: string;
+  nameStyle: ProfileNameStyle;
+  nameEffect: ProfileNameEffect;
+};
+
+const DEFAULT_PROFILE_CUSTOMIZATION: ProfileCustomization = {
+  nameDrop: "",
+  nameStyle: "clean",
+  nameEffect: "none",
+};
+
+function normalizeProfileCustomization(value: unknown): ProfileCustomization {
+  const data =
+    value && typeof value === "object"
+      ? (value as Record<string, unknown>)
+      : {};
+
+  const styles: ProfileNameStyle[] = [
+    "clean", "hailey-serif", "graffiti", "bubble",
+    "chrome", "neon", "marker",
+  ];
+  const effects: ProfileNameEffect[] = [
+    "none", "soft-glow", "outline", "gradient", "subtle-shadow",
+  ];
+
+  return {
+    nameDrop:
+      typeof data.nameDrop === "string"
+        ? data.nameDrop.trim().slice(0, 80)
+        : "",
+    nameStyle: styles.includes(data.nameStyle as ProfileNameStyle)
+      ? (data.nameStyle as ProfileNameStyle)
+      : "clean",
+    nameEffect: effects.includes(data.nameEffect as ProfileNameEffect)
+      ? (data.nameEffect as ProfileNameEffect)
+      : "none",
+  };
+}
+
 type Destination = "home" | "profile" | "follower" | "microducks";
 type ArchiveTab = "posted" | "liked";
 
@@ -614,6 +670,7 @@ export function ProfileSheet({
   const isQueen = useJail((s) => s.isQueen);
   const queenCount = useJail((s) => s.queenCount);
   const [creatorHearts, setCreatorHearts] = useState(0);
+  const [profileCustomization, setProfileCustomization] = useState<ProfileCustomization>(DEFAULT_PROFILE_CUSTOMIZATION);
   const crowd = useJail((s) => s.crowd);
   const urls = useJail((s) => s.urls);
   const pushToast = useJail((s) => s.pushToast);
@@ -641,8 +698,10 @@ export function ProfileSheet({
       setLikedIds([]);
       setLikedLoading(false);
       setCreatorHearts(0);
+      setProfileCustomization(DEFAULT_PROFILE_CUSTOMIZATION);
       return;
     }
+    setProfileCustomization(DEFAULT_PROFILE_CUSTOMIZATION);
 
     setLikedLoading(true);
     fetch("/api/profile", {
@@ -652,11 +711,17 @@ export function ProfileSheet({
     })
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load creator heart total.");
-        return response.json() as Promise<{ creatorHearts?: number }>;
+        return response.json() as Promise<{
+          creatorHearts?: number;
+          nameDrop?: unknown;
+          nameStyle?: unknown;
+          nameEffect?: unknown;
+        }>;
       })
       .then((result) => {
         if (active) {
-          setCreatorHearts(
+          setProfileCustomization(normalizeProfileCustomization(result));
+        setCreatorHearts(
             Number.isFinite(result.creatorHearts)
               ? Math.max(0, Number(result.creatorHearts))
               : 0,
@@ -702,6 +767,27 @@ export function ProfileSheet({
       active = false;
     };
   }, [user?.id]);
+
+  useEffect(() => {
+
+    function handleProfileSaved(event: Event) {
+
+      const detail = (event as CustomEvent<unknown>).detail;
+
+      setProfileCustomization(normalizeProfileCustomization(detail));
+
+    }
+
+    window.addEventListener("jailbreak:profile-saved", handleProfileSaved);
+
+    return () => {
+
+      window.removeEventListener("jailbreak:profile-saved", handleProfileSaved);
+
+    };
+
+  }, []);
+
 
   function down(e: ReactPointerEvent<HTMLDivElement>) {
     if ((e.target as HTMLElement).closest(
@@ -891,12 +977,18 @@ export function ProfileSheet({
             <div className="who">
               <AuraOrb size="lg" queen={isQueen} label="Change profile photo" />
               <input
-                className="name-input"
+                className={`name-input name-style-${profileCustomization.nameStyle} name-effect-${profileCustomization.nameEffect}`}
                 value={name}
                 maxLength={32}
                 aria-label="Name"
                 onChange={(e) => setName(e.target.value)}
               />
+              {profileCustomization.nameDrop ? (
+
+                <p className="profile-name-drop">{profileCustomization.nameDrop}</p>
+
+              ) : null}
+
               <p className="status-line">{status}</p>
               <p className="profile-preview-caption">how others see you</p>
               <div className="stats">

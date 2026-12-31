@@ -73,6 +73,7 @@ test("the auth schema ships outside the globbed directory", () => {
       '0010_persistent_hearts.sql',
       '0010_user_profile_default_avatars.sql',
       '0011_profile_backgrounds.sql',
+      '0012_profile_name_drip_showcase.sql',
     ],
   );
   assert.equal(topLevel.includes("0001_auth.sql"), false);
@@ -117,6 +118,21 @@ test("competition rate-limit migration creates bounded per-account counters", ()
   assert.match(migration, /CHECK \(request_count >= 0\)/);
 });
 
+
+test("Name Drip migration defines validated profile fields", () => {
+  const migration = readFileSync(
+    join(projectRoot(), "migrations", "0012_profile_name_drip_showcase.sql"),
+    "utf8",
+  );
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS name_style/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS name_effect/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS name_ornaments JSONB/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS showcase_visibility JSONB/);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS jailbreak_user_profiles_name_style_check/);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS jailbreak_user_profiles_name_effect_check/);
+  assert.match(migration, /jsonb_array_length\(name_ornaments\) <= 3/);
+  assert.match(migration, /jsonb_typeof\(showcase_visibility\) = 'object'/);
+});
 
 test("profile background migration allows all six backgrounds", () => {
   const migration = readFileSync(

@@ -23,6 +23,18 @@ type PetId =
   | "pastel-idol"
   | "cyber_bunny"
 type OutfitId = "street-black" | "cloud-runner" | "neon-night" | "royal-glow";
+type NameStyle = "clean" | "hailey-serif" | "graffiti" | "bubble" | "chrome" | "neon" | "marker";
+type NameEffect = "none" | "soft-glow" | "outline" | "gradient" | "subtle-shadow";
+type ShowcaseVisibility = {
+  careerLikes: boolean; followers: boolean; following: boolean; topVideos: boolean;
+  topFollowers: boolean; likedVideos: boolean; topCreators: boolean; pet: boolean;
+};
+const SHOWCASE_OPTIONS = [
+  ["careerLikes", "Career likes"], ["followers", "Followers"],
+  ["following", "Following"], ["topVideos", "Top videos"],
+  ["topFollowers", "Top followers"], ["likedVideos", "Liked videos"],
+  ["topCreators", "Top creators"], ["pet", "Companion"],
+] as const;
 
 type AvatarChoice = { id: string; url: string; label: string };
 const AVATAR_CHOICES: AvatarChoice[] = [
@@ -55,6 +67,10 @@ type SavedProfile = {
   butterflies: boolean;
   sparkles: boolean;
   nameDrop: string;
+  nameStyle: NameStyle;
+  nameEffect: NameEffect;
+  nameOrnaments: string[];
+  showcaseVisibility: ShowcaseVisibility;
 };
 
 const STARTER: SavedProfile = {
@@ -74,6 +90,13 @@ const STARTER: SavedProfile = {
   butterflies: true,
   sparkles: true,
   nameDrop: "",
+  nameStyle: "clean",
+  nameEffect: "none",
+  nameOrnaments: [],
+  showcaseVisibility: {
+    careerLikes: true, followers: true, following: true, topVideos: true,
+    topFollowers: true, likedVideos: true, topCreators: true, pet: true,
+  },
 };
 
 const PETS: { id: PetId; title: string; detail: string; glyph: string; defaultName: string }[] = [
@@ -146,7 +169,18 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
         if (!live) return;
         const saved = result.profile;
         if (saved) {
-          setProfile({ ...STARTER, ...saved, displayName: saved.displayName || user.displayName || name });
+          setProfile({
+            ...STARTER,
+            ...saved,
+            nameOrnaments: Array.isArray(saved.nameOrnaments) ? saved.nameOrnaments.slice(0, 3) : [],
+            showcaseVisibility: {
+              ...STARTER.showcaseVisibility,
+              ...(saved.showcaseVisibility && typeof saved.showcaseVisibility === "object"
+                ? saved.showcaseVisibility
+                : {}),
+            },
+            displayName: saved.displayName || user.displayName || name,
+          });
           setDefaultAvatarUrl(saved.avatarUrl || STARTER.avatarUrl);
           setPetProfile({
             petEnabled: saved.petEnabled ?? true,
@@ -248,6 +282,10 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
     }
   }
 
+  function updateShowcase(key: keyof ShowcaseVisibility, checked: boolean) {
+    update("showcaseVisibility", { ...profile.showcaseVisibility, [key]: checked });
+  }
+
   async function saveProfile() {
     if (!user) return;
     setSaving(true);
@@ -272,6 +310,15 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Profile save failed");
       setName(payload.displayName);
+      window.dispatchEvent(
+        new CustomEvent("jailbreak:profile-saved", {
+          detail: {
+            nameDrop: payload.nameDrop,
+            nameStyle: payload.nameStyle,
+            nameEffect: payload.nameEffect,
+          },
+        }),
+      );
       setDefaultAvatarUrl(profile.avatarUrl);
       pushToast("Profile saved to your account ✨");
       setMessage("Saved. Your profile follows your account across devices.");
@@ -457,8 +504,59 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
       ) : null}
 
       {view === "account" ? (
-          <label className="jb-field"><span>Name Drop</span><input value={profile.nameDrop} maxLength={80} placeholder="Your signature emojis / name style" onChange={(e) => update("nameDrop", e.target.value)} /></label>
-
+        <>
+          <div className="jb-section-title">Name Drip</div>
+          <label className="jb-field">
+            <span>Name Drop</span>
+            <input value={profile.nameDrop} maxLength={80}
+              placeholder="Your signature name or symbols"
+              onChange={(e) => update("nameDrop", e.target.value)} />
+          </label>
+          <label className="jb-field">
+            <span>Name style</span>
+            <select value={profile.nameStyle}
+              onChange={(e) => update("nameStyle", e.target.value as NameStyle)}>
+              <option value="clean">Clean</option>
+              <option value="hailey-serif">Hailey serif</option>
+              <option value="graffiti">Graffiti</option>
+              <option value="bubble">Bubble</option>
+              <option value="chrome">Chrome</option>
+              <option value="neon">Neon</option>
+              <option value="marker">Marker</option>
+            </select>
+          </label>
+          <label className="jb-field">
+            <span>Name effect</span>
+            <select value={profile.nameEffect}
+              onChange={(e) => update("nameEffect", e.target.value as NameEffect)}>
+              <option value="none">None</option>
+              <option value="soft-glow">Soft glow</option>
+              <option value="outline">Outline</option>
+              <option value="gradient">Gradient</option>
+              <option value="subtle-shadow">Subtle shadow</option>
+            </select>
+          </label>
+          <label className="jb-field">
+            <span>Name ornaments (up to 3)</span>
+            <input value={profile.nameOrnaments.join(", ")} maxLength={80}
+              placeholder="Ornament IDs, separated by commas"
+              onChange={(e) => update("nameOrnaments",
+                [...new Set(e.target.value.split(",").map((v) => v.trim().toLowerCase())
+                  .filter((v) => /^[a-z0-9_-]{1,24}$/.test(v)))].slice(0, 3))} />
+            <span className="jb-muted">Up to three saved ornament IDs.</span>
+          </label>
+          <div className="jb-section-title">Profile showcase visibility</div>
+          <p className="jb-muted">Choose which showcase sections appear on your profile.</p>
+          <div className="jb-showcase-visibility">
+            {SHOWCASE_OPTIONS.map(([key, label]) => (
+              <label className="jb-field" key={key}>
+                <span>{label}</span>
+                <input type="checkbox" checked={profile.showcaseVisibility[key]}
+                  onChange={(e) => updateShowcase(key, e.target.checked)} />
+              </label>
+            ))}
+          </div>
+        </>
       ) : null}
 
           {message ? <p className="jb-message">{message}</p> : null}

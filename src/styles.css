@@ -2409,3 +2409,14 @@
 .sheet[data-surface-theme="light"] .swatch.mesh-cyberpunk {
   color: #FFFFFF;
 }
+
+
+/* CYBER BUNNY GLITCH COMPANION */
+.jb-pet-cyber_bunny img {
+  filter: drop-shadow(0 0 5px rgba(0,229,255,.72))
+          drop-shadow(0 0 9px rgba(255,46,166,.48))
+          drop-shadow(0 5px 7px rgba(0,0,0,.38));
+}
+@media (prefers-reduced-motion: reduce) {
+  .jb-pet-cyber_bunny img { animation: none !important; }
+}

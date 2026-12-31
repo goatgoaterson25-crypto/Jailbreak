@@ -19,6 +19,7 @@ const PETS = new Set([
   "robo-pup",
   "neon-fox",
   "shadow-cat",
+  "cyber_bunny",
 ]);
 const OUTFITS = new Set([
   "street-black",
@@ -152,7 +153,8 @@ export const Route = createFileRoute("/api/profile")({
             petId === "kitten-kita" ? "Kita" :
             petId === "microduck-cloud" ? "Cloud" :
             petId === "microduck-shadow" ? "Shadow" :
-            petId === "microduck-neon" ? "Voltage" : "Microduck";
+            petId === "microduck-neon" ? "Voltage" :
+            petId === "cyber_bunny" ? "Glitch" : "Microduck";
 
           const petName = cleanText(body.petName, defaultPetName, 18);
           const petLevel = Math.max(

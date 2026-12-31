@@ -14,6 +14,7 @@ export type PetId =
   | "unicorn"
   | "baby-t-rex"
   | "pastel-idol"
+  | "cyber_bunny"
 
 type Props = { petId: string; className?: string };
 
@@ -96,6 +97,7 @@ export function PetAvatar({ petId, className = "" }: Props) {
     "unicorn": "/pets/unicorn.png",
     "baby-t-rex": "/pets/baby-t-rex.png",
     "pastel-idol": "/pets/pastel-idol.png",
+    "cyber_bunny": "/pets/cyber-bunny-glitch.png",
   };
   const rosterSprite = rosterSprites[petId];
   if (rosterSprite) {

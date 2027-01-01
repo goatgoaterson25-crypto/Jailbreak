@@ -47,21 +47,21 @@ jobs:
           CONFIG
           npx cap add android
           mkdir -p android/app/src/main/java/com/jailbreak/app
-          cat > android/app/src/main/java/com/jailbreak/app/MainActivity.java <<'JAVA'
-package com.jailbreak.app;
-
-import android.os.Bundle;
-import com.getcapacitor.BridgeActivity;
-
-public class MainActivity extends BridgeActivity {
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        getBridge().getWebView().getSettings()
-            .setMediaPlaybackRequiresUserGesture(false);
-    }
-}
-JAVA
+          printf '%s\n' \
+            'package com.jailbreak.app;' \
+            '' \
+            'import android.os.Bundle;' \
+            'import com.getcapacitor.BridgeActivity;' \
+            '' \
+            'public class MainActivity extends BridgeActivity {' \
+            '    @Override' \
+            '    public void onCreate(Bundle savedInstanceState) {' \
+            '        super.onCreate(savedInstanceState);' \
+            '        getBridge().getWebView().getSettings()' \
+            '            .setMediaPlaybackRequiresUserGesture(false);' \
+            '    }' \
+            '}' \
+            > android/app/src/main/java/com/jailbreak/app/MainActivity.java
       - name: Generate launcher icon
         run: |
           python3 -m venv "$RUNNER_TEMP/icon-env"

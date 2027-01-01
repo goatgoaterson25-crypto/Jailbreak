@@ -4,6 +4,7 @@ import { authEnabled } from "@/lib/auth/client";
 import { SignInButtons } from "@/lib/auth/gates";
 import { useJail } from "@/lib/store";
 import { AuraOrb, CreatorProfileRoom, Overlays, ProfileSheet } from "@/components/jailbreak/profile";
+import { Nameplate, nameplateTemplateFor } from "./nameplate";
 
 type HeartBit = {
   id: number;
@@ -722,7 +723,7 @@ export function Feed() {
         </div>
 
         <div className="caption">
-          <h2 className={`feed-name-art name-style-${nameStyle ?? "clean"} name-effect-${nameEffect ?? "none"}`} style={{ transform: nameStyle === "graffiti" ? "rotate(-3deg)" : undefined }}>{displayName || "Jailbreak creator"}</h2>
+          <Nameplate name={displayName || "Jailbreak creator"} templateId={nameplateTemplateFor(displayName, nameStyle)} size="feed" />
           <p>{nameDrop || (isQueen ? `queen of ${clip.channel.toLowerCase()} • online now` : `dancing in ${clip.channel}`)}</p>
         </div>
         <div className="watermark">JAILBREAK • shameless fun</div>

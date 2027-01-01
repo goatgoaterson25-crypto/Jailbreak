@@ -100,7 +100,7 @@ export function Feed() {
   const displayName = clip ? clip.creatorName : name;
   const nameStyle = clip?.nameStyle ?? null;
   const nameDrop = clip?.nameDrop ?? null;
-  const nameFont = nameStyle === "graffiti" ? "Arial Black, Impact, sans-serif" : nameStyle === "hailey-serif" ? "Georgia, 'Times New Roman', serif" : nameStyle === "bubble" ? "'Arial Rounded MT Bold', Arial, sans-serif" : nameStyle === "marker" ? "'Comic Sans MS', cursive" : undefined;
+  const nameEffect = clip?.nameEffect ?? null;
 
   const stageRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -722,7 +722,7 @@ export function Feed() {
         </div>
 
         <div className="caption">
-          <h2 style={{ fontFamily: nameFont, fontStyle: nameStyle === "hailey-serif" ? "italic" : undefined, transform: nameStyle === "graffiti" ? "rotate(-3deg)" : undefined, textShadow: "0 0 18px rgba(255,61,90,.85), 2px 2px 0 #000" }}>{displayName || "Jailbreak creator"}</h2>
+          <h2 className={`feed-name-art name-style-${nameStyle ?? "clean"} name-effect-${nameEffect ?? "none"}`} style={{ transform: nameStyle === "graffiti" ? "rotate(-3deg)" : undefined }}>{displayName || "Jailbreak creator"}</h2>
           <p>{nameDrop || (isQueen ? `queen of ${clip.channel.toLowerCase()} • online now` : `dancing in ${clip.channel}`)}</p>
         </div>
         <div className="watermark">JAILBREAK • shameless fun</div>

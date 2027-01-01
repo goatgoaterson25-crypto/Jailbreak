@@ -797,55 +797,57 @@
   font-size: 1.55rem;
 }
 
-.name-input.name-style-clean {
+.name-input.name-style-clean, .feed-name-art.name-style-clean {
   font-family: var(--font-serif);
 }
-.name-input.name-style-hailey-serif {
+.name-input.name-style-hailey-serif, .feed-name-art.name-style-hailey-serif {
   font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
   letter-spacing: .025em;
 }
-.name-input.name-style-graffiti {
+.name-input.name-style-graffiti, .feed-name-art.name-style-graffiti {
   font-family: Impact, "Arial Black", sans-serif;
   font-weight: 900;
   letter-spacing: .035em;
   text-transform: uppercase;
 }
-.name-input.name-style-bubble {
+.name-input.name-style-bubble, .feed-name-art.name-style-bubble {
   font-family: "Trebuchet MS", sans-serif;
   font-weight: 900;
   letter-spacing: .015em;
   text-shadow: 1px 1px 0 rgba(255,255,255,.24);
 }
-.name-input.name-style-chrome {
+.name-input.name-style-chrome, .feed-name-art.name-style-chrome {
   font-family: "Arial Black", sans-serif;
   font-weight: 900;
   letter-spacing: .025em;
   text-shadow: 0 1px 0 rgba(255,255,255,.65),
     0 3px 8px rgba(160,190,255,.42);
 }
-.name-input.name-style-neon {
+.name-input.name-style-neon, .feed-name-art.name-style-neon {
   font-family: "Trebuchet MS", sans-serif;
   font-weight: 800;
   letter-spacing: .045em;
+  color: #ff8fe3;
+  text-shadow: 0 0 6px rgba(255,123,213,.95), 0 0 16px rgba(255,61,154,.75), 0 0 28px rgba(101,234,255,.55);
 }
-.name-input.name-style-marker {
+.name-input.name-style-marker, .feed-name-art.name-style-marker {
   font-family: "Comic Sans MS", "Trebuchet MS", sans-serif;
   font-weight: 800;
   letter-spacing: -.025em;
 }
-.name-input.name-effect-soft-glow {
+.name-input.name-effect-soft-glow, .feed-name-art.name-effect-soft-glow {
   text-shadow: 0 0 7px currentColor, 0 0 16px rgba(0,229,255,.45);
 }
-.name-input.name-effect-outline {
+.name-input.name-effect-outline, .feed-name-art.name-effect-outline {
   -webkit-text-stroke: .7px currentColor;
   text-shadow: 1px 1px 0 rgba(0,0,0,.45);
 }
-.name-input.name-effect-gradient {
+.name-input.name-effect-gradient, .feed-name-art.name-effect-gradient {
   text-shadow: 0 0 2px #ff7bd5, 1px 0 5px #65eaff,
     -1px 0 5px #ff7bd5;
 }
-.name-input.name-effect-subtle-shadow {
+.name-input.name-effect-subtle-shadow, .feed-name-art.name-effect-subtle-shadow {
   text-shadow: 0 2px 4px rgba(0,0,0,.48);
 }
 .profile-name-drop {

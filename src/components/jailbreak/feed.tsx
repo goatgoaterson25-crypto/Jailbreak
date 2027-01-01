@@ -89,7 +89,6 @@ export function Feed() {
   const [ui, setUi] = useState(true);
   const [glitchId, setGlitchId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
-  const [blocked, setBlocked] = useState(false);
   const [muted, setMuted] = useState(() => {
     try {
       return window.localStorage.getItem("jailbreak-feed-muted-v1") !== "false";
@@ -478,7 +477,7 @@ export function Feed() {
     const video = vidRef.current;
     if (video) {
         video.muted = muted;
-      void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+      void video.play().catch((error) => console.warn("Jailbreak video playback failed", error));
     }
   }
 
@@ -584,7 +583,7 @@ export function Feed() {
     const video = vidRef.current;
     if (video) {
         video.muted = muted;
-      void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+      void video.play().catch((error) => console.warn("Jailbreak video playback failed", error));
     }
     return () => {
       const ms = performance.now() - started;
@@ -698,12 +697,6 @@ export function Feed() {
       <div className={glitchId === clip.id ? "chroma on" : "chroma"} aria-hidden />
       <Overlays butterflies={butterflies} sparkles={sparkles} />
 
-      {blocked ? (
-        <div className="play-hint">
-          <span>Tap to play</span>
-        </div>
-      ) : null}
-
       <div className={ui || profile ? "chrome" : "chrome dim"}>
         <div className="chrome-top">
           <div className="pill top-stats" data-hearts={clip.hearts} data-total={clip.creatorHearts ?? 0}>
@@ -733,7 +726,7 @@ export function Feed() {
             if (video) {
               video.muted = nextMuted;
               if (!nextMuted) {
-                void video.play().then(() => setBlocked(false)).catch(() => setBlocked(true));
+                void video.play().catch((error) => console.warn("Jailbreak video playback failed", error));
               }
             }
           }}

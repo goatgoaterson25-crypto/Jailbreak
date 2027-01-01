@@ -2525,3 +2525,23 @@ html,body{background:#050505!important;color:#fff}
 .mesh-black{background:#000!important}
 .mesh-white{background:#fff!important}
 .mesh-cyberpunk{background:#050510 url("/backgrounds/cyberpunk.webp") center center / cover no-repeat!important}
+
+
+/* PET BRAIN V1 */
+.jb-companion-body{position:relative;width:76px;height:70px;display:flex;align-items:flex-start;justify-content:center;overflow:visible;pointer-events:none;transform:rotate(var(--pet-tilt,0deg)) scale(var(--pet-stretch-x,1),var(--pet-stretch-y,1));transform-origin:50% 72%;will-change:transform}
+.jb-companion-brain-boop .jb-companion-body{animation:jb-pet-boop .78s ease-in-out}
+.jb-companion-brain-dizzy .jb-companion-body{animation:jb-pet-dizzy .32s ease-in-out 4}
+.jb-companion-brain-nap .jb-companion-body{filter:saturate(.82) brightness(.94)}
+.jb-companion-brain-nap .jb-pet-avatar,.jb-companion-brain-nap .jb-duck{animation-duration:5.5s}
+.jb-companion-hearts{position:absolute;top:-10px;right:-2px;display:flex;gap:2px;color:#ff5fa2;font-size:15px;text-shadow:0 0 10px rgba(255,95,162,.9);pointer-events:none}
+.jb-companion-hearts span{animation:jb-pet-heart .78s ease-out both}
+.jb-companion-hearts span:nth-child(2){animation-delay:.09s;font-size:19px}
+.jb-companion-hearts span:nth-child(3){animation-delay:.18s}
+.jb-companion-stars{position:absolute;top:-14px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffe08a;font-size:14px;text-shadow:0 0 10px rgba(255,196,75,.95);animation:jb-pet-stars .45s ease-in-out infinite alternate;pointer-events:none}
+.jb-companion-zzz{position:absolute;top:-16px;right:0;color:#bfe3ff;font-size:14px;font-weight:900;letter-spacing:.08em;text-shadow:0 2px 8px rgba(0,0,0,.7);animation:jb-pet-zzz 2.2s ease-in-out infinite;pointer-events:none}
+@keyframes jb-pet-boop{0%{transform:rotate(var(--pet-tilt,0deg)) scale(1,1)}35%{transform:rotate(var(--pet-tilt,0deg)) scale(1.15,.8)}65%{transform:rotate(var(--pet-tilt,0deg)) translateY(-9px) scale(.93,1.12)}100%{transform:rotate(var(--pet-tilt,0deg)) scale(1,1)}}
+@keyframes jb-pet-dizzy{0%,100%{transform:rotate(-11deg) scale(1.03,.96)}50%{transform:rotate(11deg) scale(.96,1.04)}}
+@keyframes jb-pet-heart{0%{opacity:0;transform:translateY(8px) scale(.5)}35%{opacity:1}100%{opacity:0;transform:translateY(-26px) scale(1.15) rotate(10deg)}}
+@keyframes jb-pet-stars{from{transform:translateX(-58%) rotate(-7deg) scale(.92)}to{transform:translateX(-42%) rotate(7deg) scale(1.08)}}
+@keyframes jb-pet-zzz{0%,100%{opacity:.45;transform:translateY(2px) scale(.92)}50%{opacity:1;transform:translateY(-5px) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.jb-companion-body,.jb-companion-hearts span,.jb-companion-stars,.jb-companion-zzz{animation:none}}

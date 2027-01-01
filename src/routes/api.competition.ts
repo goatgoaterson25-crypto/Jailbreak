@@ -50,8 +50,8 @@ export const Route = createFileRoute("/api/competition")({
           const now = Date.now();
           const week = 7 * 24 * 60 * 60 * 1000;
 
-          // Public, minimal creator preview. Never return private pet or
-          // account customization fields from this endpoint.
+          // Public creator room preview. Return display-only room decor,
+          // gated below by the creator showcase visibility toggles.
           const requestedCreatorId = new URL(request.url).searchParams.get("creatorId")?.trim();
           if (requestedCreatorId) {
             if (requestedCreatorId.length > 200) {
@@ -62,15 +62,32 @@ export const Route = createFileRoute("/api/competition")({
                  p.user_id AS "creatorId",
                  p.display_name AS "displayName",
                  p.role AS "role",
+                 p.name_drop AS "nameDrop",
+                 p.name_style AS "nameStyle",
+                 p.name_effect AS "nameEffect",
+                 p.name_ornaments AS "nameOrnaments",
+                 p.background AS "background",
+                 p.aura AS "aura",
+                 p.butterflies AS "butterflies",
+                 p.sparkles AS "sparkles",
+                 p.pet_enabled AS "petEnabled",
+                 p.pet_id AS "petId",
+                 p.pet_name AS "petName",
+                 p.pet_level AS "petLevel",
                  COALESCE(a.avatar_url, p.avatar_url) AS "avatarUrl",
                  (SELECT COUNT(*) FROM jailbreak_creator_follows f
                   WHERE f.creator_id = p.user_id AND f.active = TRUE) AS "followerCount",
+                 (SELECT COUNT(*) FROM jailbreak_creator_follows f
+                  WHERE f.follower_id = p.user_id AND f.active = TRUE) AS "followingCount",
+                 COALESCE((SELECT total_hearts FROM jailbreak_creator_heart_totals h
+                  WHERE h.creator_id = p.user_id LIMIT 1), 0) AS "careerLikes",
                  EXISTS (
                    SELECT 1 FROM jailbreak_creator_follows f
                    WHERE f.follower_id = $2
                      AND f.creator_id = p.user_id
                      AND f.active = TRUE
-                 ) AS "isFollowing"
+                 ) AS "isFollowing",
+                 p.showcase_visibility AS "showcaseVisibility"
                FROM jailbreak_user_profiles p
                LEFT JOIN jailbreak_profiles a ON a.creator_id = p.user_id
                WHERE p.user_id = $1
@@ -80,10 +97,30 @@ export const Route = createFileRoute("/api/competition")({
             if (!profiles.length) {
               return jsonError("That creator profile could not be found", 404);
             }
+            const rawProfile = profiles[0] as Record<string, unknown>;
+            let showcase: Record<string, unknown> | null = null;
+            if (typeof rawProfile.showcaseVisibility === "string") {
+              try {
+                showcase = JSON.parse(rawProfile.showcaseVisibility) as Record<string, unknown>;
+              } catch {
+                showcase = null;
+              }
+            } else if (rawProfile.showcaseVisibility && typeof rawProfile.showcaseVisibility === "object") {
+              showcase = rawProfile.showcaseVisibility as Record<string, unknown>;
+            }
+            const show = (key: string) => !showcase || showcase[key] !== false;
+            const { showcaseVisibility: _showcaseVisibility, ...publicProfile } = rawProfile;
             return Response.json(
               {
                 profile: {
-                  ...profiles[0],
+                  ...publicProfile,
+                  followerCount: show("followers") ? rawProfile.followerCount : null,
+                  followingCount: show("following") ? rawProfile.followingCount : null,
+                  careerLikes: show("careerLikes") ? rawProfile.careerLikes : null,
+                  petEnabled: show("pet") ? rawProfile.petEnabled : false,
+                  petId: show("pet") ? rawProfile.petId : null,
+                  petName: show("pet") ? rawProfile.petName : null,
+                  petLevel: show("pet") ? rawProfile.petLevel : null,
                   isSelf: Boolean(user && user.id === requestedCreatorId),
                 },
               },

@@ -3,7 +3,7 @@ import { fmt } from "@/lib/algo";
 import { authEnabled } from "@/lib/auth/client";
 import { SignInButtons } from "@/lib/auth/gates";
 import { useJail } from "@/lib/store";
-import { AuraOrb, Overlays, ProfileSheet } from "@/components/jailbreak/profile";
+import { AuraOrb, CreatorProfileRoom, Overlays, ProfileSheet } from "@/components/jailbreak/profile";
 
 type HeartBit = {
   id: number;
@@ -86,6 +86,7 @@ export function Feed() {
   const found = visible.findIndex((c) => c.id === activeId);
   const index = found >= 0 ? found : 0;
   const [profile, setProfile] = useState(false);
+  const [creatorRoomId, setCreatorRoomId] = useState<string | null>(null);
   const [ui, setUi] = useState(true);
   const [glitchId, setGlitchId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
@@ -112,6 +113,9 @@ export function Feed() {
   const creatorRef = useRef(clip?.creatorId ?? "");
   const creditedClipIds = useRef(new Set<string>());
   const profileRef = useRef(profile);
+  useEffect(() => {
+    profileRef.current = profile || Boolean(creatorRoomId);
+  }, [profile, creatorRoomId]);
   const completedRef = useRef(false);
   const pointers = useRef(new Set<number>());
   const pointRef = useRef({ x: 0, y: 0 });
@@ -757,7 +761,10 @@ export function Feed() {
             label="Open profile"
             avatarUrl={clip.avatarUrl ?? null}
             displayName={displayName}
-            onPress={() => setProfile(true)}
+            onPress={() => {
+              if (clip.creatorId === accountId || clip.creatorId === meId) setProfile(true);
+              else setCreatorRoomId(clip.creatorId);
+            }}
           />
           <small>{followed ? "♥ FOLLOWING" : "PROFILE"}</small>
         </div>
@@ -849,6 +856,27 @@ export function Feed() {
             Not ready? That's okay. Keep exploring.
           </button>
         </aside>
+      ) : null}
+
+      {creatorRoomId ? (
+        <CreatorProfileRoom
+          creatorId={creatorRoomId}
+          fallbackName={archive.find((item) => item.creatorId === creatorRoomId)?.creatorName}
+          fallbackAvatarUrl={archive.find((item) => item.creatorId === creatorRoomId)?.avatarUrl}
+          onClose={() => {
+            setCreatorRoomId(null);
+            armFade();
+          }}
+          onJump={(id) => {
+            if (visible.some((item) => item.id === id)) setActiveId(id);
+            setCreatorRoomId(null);
+            armFade();
+          }}
+          onOpenOwnProfile={() => {
+            setCreatorRoomId(null);
+            setProfile(true);
+          }}
+        />
       ) : null}
 
       <ProfileSheet

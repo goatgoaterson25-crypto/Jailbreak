@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { channelNow, fmt, initialOf, type Background } from "@/lib/algo";
 import { useJail, type ClipMeta } from "@/lib/store";
 import { ProfileAccountHub } from "./profile-account-hub";
+import { PetAvatar } from "./pet-avatar";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 const BACKGROUND_SURFACE_THEME: Record<Background, "light" | "dark"> = {
@@ -254,12 +255,26 @@ type CreatorPreview = {
   displayName: string;
   role: string;
   avatarUrl?: string | null;
-  followerCount: number | string;
+  followerCount: number | string | null;
+  followingCount?: number | string | null;
+  careerLikes?: number | string | null;
+  nameDrop?: string | null;
+  nameStyle?: string | null;
+  nameEffect?: string | null;
+  nameOrnaments?: string[] | string | null;
+  background?: string | null;
+  aura?: string | null;
+  butterflies?: boolean | null;
+  sparkles?: boolean | null;
+  petEnabled?: boolean | null;
+  petId?: string | null;
+  petName?: string | null;
+  petLevel?: number | string | null;
   isFollowing: boolean;
   isSelf: boolean;
 };
 
-function CompetitionPanel() {
+function CompetitionPanel({ onJump }: { onJump?: (id: string) => void } = {}) {
   const [tab, setTab] = useState<CompetitionTab>("liked");
   const [data, setData] = useState<CompetitionData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -441,54 +456,23 @@ function CompetitionPanel() {
       </div>
 
       {selectedCreatorId ? (
-        <div className="jb-creator-preview">
-          <div className="jb-creator-preview-top">
-            <strong>CREATOR PROFILE</strong>
-            <button
-              type="button"
-              className="toggle"
-              onClick={() => {
-                setSelectedCreatorId("");
-                setSelectedProfile(null);
-              }}
-            >
-              Close
-            </button>
-          </div>
+        <>
           {profileLoading ? <p className="tip">Loading profile…</p> : null}
           {profileError ? <p className="tip" role="alert">{profileError}</p> : null}
-          {selectedProfile ? (
-            <div className="jb-creator-preview-body">
-              <div className="jb-creator-preview-avatar">
-                {selectedProfile.avatarUrl ? (
-                  <img src={selectedProfile.avatarUrl} alt="" />
-                ) : (
-                  <span>{(selectedProfile.displayName || "J").slice(0, 1).toUpperCase()}</span>
-                )}
-              </div>
-              <div className="jb-creator-preview-details">
-                <strong>{selectedProfile.displayName || "Jailbreak creator"}</strong>
-                <span>{selectedProfile.role === "creator" ? "Creator" : "Discoverer"} · {count(selectedProfile.followerCount)} followers</span>
-                {selectedProfile.isSelf ? (
-                  <span>This is your profile.</span>
-                ) : (
-                  <button
-                    type="button"
-                    className={data?.myFollows.some((item) => item.creatorId === selectedProfile.creatorId) ? "toggle on" : "toggle"}
-                    disabled={Boolean(busyId)}
-                    onClick={() => void toggleFollow(selectedProfile.creatorId)}
-                  >
-                    {busyId === selectedProfile.creatorId
-                      ? "…"
-                      : data?.myFollows.some((item) => item.creatorId === selectedProfile.creatorId)
-                        ? "Following"
-                        : "＋ Follow"}
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : null}
-        </div>
+          <CreatorProfileRoom
+            creatorId={selectedCreatorId}
+            initialProfile={selectedProfile}
+            onClose={() => {
+              setSelectedCreatorId("");
+              setSelectedProfile(null);
+            }}
+            onJump={(id) => {
+              setSelectedCreatorId("");
+              setSelectedProfile(null);
+              onJump?.(id);
+            }}
+          />
+        </>
       ) : null}
 
       <div className="toggles" role="tablist" aria-label="Competition standings">
@@ -564,6 +548,266 @@ function CompetitionPanel() {
         </p>
       ) : null}
       <p className="tip">Only distinct recorded supporters and active follows count. No sample rankings.</p>
+    </section>
+  );
+}
+
+export function CreatorProfileRoom({
+  creatorId,
+  initialProfile,
+  fallbackName,
+  fallbackAvatarUrl,
+  onClose,
+  onJump,
+  onOpenOwnProfile,
+}: {
+  creatorId: string;
+  initialProfile?: CreatorPreview | null;
+  fallbackName?: string;
+  fallbackAvatarUrl?: string | null;
+  onClose: () => void;
+  onJump?: (id: string) => void;
+  onOpenOwnProfile?: () => void;
+}) {
+  const clips = useJail((s) => s.clips);
+  const urls = useJail((s) => s.urls);
+  const [profile, setProfile] = useState<CreatorPreview | null>(
+    initialProfile?.creatorId === creatorId ? initialProfile : null,
+  );
+  const [loading, setLoading] = useState(!profile);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    fetch(`/api/competition?creatorId=${encodeURIComponent(creatorId)}`, {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    })
+      .then(async (response) => {
+        const result = await response.json() as { profile?: CreatorPreview; error?: string };
+        if (!response.ok || !result.profile) {
+          throw new Error(result.error || "Could not load this creator profile.");
+        }
+        if (active) setProfile(result.profile);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "Could not load this profile.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [creatorId]);
+
+  const creatorClips = clips
+    .filter((clip) => clip.creatorId === creatorId && clip.expiresAt > Date.now())
+    .sort((a, b) => b.hearts - a.hearts || b.createdAt - a.createdAt);
+  const topPosters = creatorClips.slice(0, 3);
+  const loops = creatorClips.length > 3 ? creatorClips.slice(3) : creatorClips;
+  const name = profile?.displayName || fallbackName || creatorClips[0]?.creatorName || "Jailbreak creator";
+  const avatarUrl = profile?.avatarUrl || fallbackAvatarUrl || creatorClips[0]?.avatarUrl;
+  const auraColor = profile?.aura === "gold" ? "#ffb300" : profile?.aura === "blue" ? "#00b0ff" : "#ff1744";
+  const background = profile?.background || "neon";
+  const lightHeader = background === "white";
+  const headerBackground =
+    background === "black" ? "#000" :
+    background === "white" ? "#fff" :
+    background === "clouds" ? "linear-gradient(160deg, #bfe9ff, #ffe7f3 55%, #fff7d6)" :
+    background === "galaxy" ? "radial-gradient(circle at 20% 20%, #7c4dff66, transparent 34%), radial-gradient(circle at 85% 10%, #ff408166, transparent 30%), linear-gradient(160deg, #120826, #050505 65%)" :
+    background === "cyberpunk" ? "radial-gradient(circle at 15% 20%, #00e5ff55, transparent 32%), radial-gradient(circle at 88% 12%, #ff00e555, transparent 30%), linear-gradient(160deg, #07111f, #050505 65%)" :
+    `radial-gradient(circle at 20% 20%, ${auraColor}55, transparent 34%), radial-gradient(circle at 85% 10%, ${auraColor}44, transparent 30%), linear-gradient(160deg, #1a0508, #050505 62%)`;
+  const careerLikes = profile ? profile.careerLikes : creatorClips[0]?.creatorHearts ?? creatorClips.reduce((sum, clip) => sum + clip.hearts, 0);
+  const stat = (value: number | string | null | undefined) => value === null ? "Hidden" : fmt(Number(value ?? 0));
+  const nameFont =
+    profile?.nameStyle === "graffiti" ? "Arial Black, Impact, sans-serif" :
+    profile?.nameStyle === "hailey-serif" ? "Georgia, 'Times New Roman', serif" :
+    profile?.nameStyle === "bubble" ? "'Arial Rounded MT Bold', Arial, sans-serif" :
+    profile?.nameStyle === "marker" ? "'Comic Sans MS', cursive" :
+    "Inter, system-ui, sans-serif";
+  let ornaments: string[] = [];
+  if (Array.isArray(profile?.nameOrnaments)) {
+    ornaments = profile.nameOrnaments;
+  } else if (typeof profile?.nameOrnaments === "string") {
+    try {
+      const parsed = JSON.parse(profile.nameOrnaments) as unknown;
+      if (Array.isArray(parsed)) ornaments = parsed.filter((item): item is string => typeof item === "string");
+    } catch {
+      ornaments = [];
+    }
+  }
+  const ornamentText = ornaments.length ? ornaments.join(" ") : "👑 ♥ ♥";
+
+  async function toggleFollow() {
+    if (!profile || profile.isSelf || busy) return;
+    const following = profile.isFollowing;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/competition", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: following ? "unfollow" : "follow", creatorId }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "Could not update follow.");
+      if (following) useJail.getState().unfollowCreator(creatorId);
+      else useJail.getState().followCreator(creatorId);
+      setProfile({
+        ...profile,
+        isFollowing: !following,
+        followerCount: profile.followerCount === null || profile.followerCount === undefined
+          ? profile.followerCount
+          : Math.max(0, Number(profile.followerCount) + (following ? -1 : 1)),
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update follow.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function shareRoom() {
+    const text = `${name} on Jailbreak`;
+    const nav = navigator as Navigator & { share?: (data: { title: string; text: string }) => Promise<void> };
+    try {
+      if (nav.share) await nav.share({ title: "Jailbreak", text });
+      else await navigator.clipboard?.writeText(text);
+    } catch {
+      // Sharing is optional. Keep the room open.
+    }
+  }
+
+  const poster = (clip: ClipMeta, index: number, top: boolean) => {
+    const src = urls[clip.id] || clip.videoUrl;
+    return (
+      <button
+        key={clip.id}
+        type="button"
+        disabled={!onJump}
+        onClick={() => onJump?.(clip.id)}
+        style={{
+          position: "relative",
+          padding: 0,
+          overflow: "hidden",
+          borderRadius: top ? 14 : 12,
+          border: top ? `2px solid ${auraColor}` : "1px solid rgba(255,255,255,.16)",
+          background: "#111",
+          color: "#fff",
+          transform: top ? `rotate(${index === 0 ? -2 : index === 2 ? 2 : 0}deg)` : undefined,
+          boxShadow: top ? `0 0 20px ${auraColor}55` : undefined,
+        }}
+      >
+        {src ? (
+          <video src={src} muted playsInline preload="metadata" style={{ width: "100%", aspectRatio: "3 / 4", objectFit: "cover", display: "block" }} />
+        ) : (
+          <div style={{ width: "100%", aspectRatio: "3 / 4", display: "grid", placeItems: "center", fontSize: 42, background: headerBackground }}>{name.slice(0, 1).toUpperCase()}</div>
+        )}
+        {top ? (
+          <span style={{ position: "absolute", top: 8, left: 8, background: "#fff", color: "#000", padding: "2px 8px", fontWeight: 1000, transform: "rotate(-6deg)" }}>#{index + 1}</span>
+        ) : null}
+        <span style={{ position: "absolute", left: 8, right: 8, bottom: 8, textAlign: "left", fontSize: 12, fontWeight: 900, textShadow: "0 2px 10px #000" }}>
+          {top ? `▶ ${fmt(clip.hearts)} ${clip.channel} ♥` : `♥ ${fmt(clip.hearts)} · ${fmt(clip.views)} views`}
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <section style={{ position: "fixed", inset: 0, zIndex: 90, overflowY: "auto", background: "#050505", color: "#fff", fontFamily: "Inter, system-ui, sans-serif", paddingBottom: 86 }}>
+      <div style={{ position: "relative", overflow: "hidden", minHeight: 430, padding: "18px 18px 18px", background: headerBackground, color: lightHeader ? "#111" : "#fff", borderBottom: `3px solid ${auraColor}` }}>
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: auraColor, boxShadow: `0 0 22px ${auraColor}` }} />
+        <button type="button" onClick={onClose} aria-label="Back to feed" style={{ position: "absolute", top: 42, left: 16, width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255,255,255,.35)", background: "rgba(0,0,0,.45)", color: "#fff", fontSize: 28, lineHeight: 1 }}>‹</button>
+        {avatarUrl ? (
+          <img src={avatarUrl} alt={name} style={{ position: "absolute", top: 42, right: 16, width: 104, height: 104, borderRadius: 999, objectFit: "cover", border: `4px solid ${auraColor}`, boxShadow: `0 0 28px ${auraColor}` }} />
+        ) : (
+          <div style={{ position: "absolute", top: 42, right: 16, width: 104, height: 104, borderRadius: 999, display: "grid", placeItems: "center", fontSize: 42, fontWeight: 900, background: "#1c1c1c", color: "#fff", border: `4px solid ${auraColor}`, boxShadow: `0 0 28px ${auraColor}` }}>{name.slice(0, 1).toUpperCase()}</div>
+        )}
+        <div style={{ position: "absolute", left: 24, top: 104, transform: "rotate(-8deg)", fontFamily: "cursive", fontSize: 20, textShadow: lightHeader ? "none" : "0 2px 12px #000" }}>shameless fun ♥</div>
+        <div style={{ position: "absolute", right: 24, top: 168, transform: "rotate(5deg)", fontFamily: "cursive", fontSize: 19, textAlign: "right", textShadow: lightHeader ? "none" : "0 2px 12px #000" }}>no pressure<br />just dance ♥</div>
+        <div style={{ textAlign: "center", marginTop: 58, fontSize: 30, textShadow: `0 0 18px ${auraColor}` }}>{ornamentText}</div>
+        <h1 style={{ margin: "0 92px 0 0", textAlign: "center", fontSize: "clamp(52px, 17vw, 92px)", lineHeight: 0.95, fontWeight: 1000, letterSpacing: profile?.nameStyle === "graffiti" ? -2 : 0, transform: profile?.nameStyle === "graffiti" ? "rotate(-3deg)" : undefined, fontFamily: nameFont, fontStyle: profile?.nameStyle === "hailey-serif" ? "italic" : undefined, textShadow: lightHeader ? `0 0 18px ${auraColor}` : `4px 4px 0 #000, 0 0 24px ${auraColor}, 0 0 46px ${auraColor}` }}>{name}</h1>
+        {profile?.petEnabled !== false && profile?.petId ? (
+          <div style={{ position: "absolute", left: 8, bottom: 88, width: 128, minHeight: 128, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", filter: `drop-shadow(0 0 18px ${auraColor})` }}>
+            <PetAvatar petId={profile.petId} className="jb-creator-room-pet" />
+            <span style={{ marginTop: 4, padding: "3px 9px", borderRadius: 999, background: "rgba(0,0,0,.55)", color: "#fff", fontSize: 12, fontWeight: 900 }}>{profile.petName || "Microduck"} · Lv {profile.petLevel ?? 1}</span>
+          </div>
+        ) : !profile ? (
+          <div style={{ position: "absolute", left: 14, bottom: 104, fontSize: 92, filter: `drop-shadow(0 0 18px ${auraColor})` }}>🦆</div>
+        ) : null}
+        <p style={{ margin: "118px 0 0", fontSize: 15, fontWeight: 650, textShadow: lightHeader ? "none" : "0 2px 12px #000" }}>
+          {profile?.nameDrop || "dance loops daily ♥ cute chaos • shameless fun, no pressure here"}
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+          {[profile?.role === "discoverer" ? "discoverer" : "creator", creatorClips[0]?.channel || "dance loops", "shameless fun", "no pressure just vibes"].map((tag) => (
+            <span key={tag} style={{ padding: "7px 12px", borderRadius: 999, border: "1px solid rgba(255,255,255,.28)", background: "rgba(0,0,0,.42)", color: "#fff", fontSize: 13, fontWeight: 700 }}>♥ {tag}</span>
+          ))}
+        </div>
+      </div>
+
+      {loading && !profile ? <p style={{ padding: "16px 18px 0", opacity: 0.85, fontWeight: 750 }}>Loading creator room…</p> : null}
+      {error ? <p role="alert" style={{ padding: "16px 18px 0", color: "#ffb3c1", fontWeight: 750 }}>{error}</p> : null}
+
+      <div style={{ display: "grid", gridTemplateColumns: "1.35fr .75fr .75fr", gap: 10, alignItems: "end", padding: "18px 18px 14px" }}>
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ color: auraColor, fontSize: 42, lineHeight: 1, textShadow: `0 0 18px ${auraColor}` }}>♥</span>
+            <strong style={{ fontSize: 54, lineHeight: 1, letterSpacing: -2 }}>{stat(careerLikes)}</strong>
+          </div>
+          <div style={{ marginTop: 6, fontSize: 12, letterSpacing: 2, opacity: 0.78, fontWeight: 800 }}>TOTAL CAREER LIKES</div>
+        </div>
+        <div>
+          <strong style={{ fontSize: 28 }}>{stat(profile?.followerCount)}</strong>
+          <div style={{ opacity: 0.75, fontWeight: 650 }}>Followers</div>
+        </div>
+        <div>
+          <strong style={{ fontSize: 28 }}>{stat(profile?.followingCount)}</strong>
+          <div style={{ opacity: 0.75, fontWeight: 650 }}>Following</div>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 12, padding: "0 18px 20px" }}>
+        <button type="button" disabled={!profile || profile.isSelf || busy} onClick={() => void toggleFollow()} style={{ flex: 1, padding: 16, border: "none", borderRadius: 999, background: profile?.isFollowing ? "#222" : `linear-gradient(90deg, ${auraColor}, #ff3d5a)`, color: "#fff", fontSize: 18, fontWeight: 900, boxShadow: `0 0 24px ${auraColor}66`, opacity: !profile || busy ? 0.7 : 1 }}>
+          {profile?.isSelf ? "This is your room" : busy ? "…" : profile?.isFollowing ? "Following" : "Follow"}
+        </button>
+        <button type="button" onClick={() => void shareRoom()} aria-label="Share creator" style={{ width: 54, height: 54, borderRadius: 999, border: "1px solid rgba(255,255,255,.3)", background: "#111", color: "#fff", fontSize: 22 }}>↗</button>
+      </div>
+
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 18px 12px" }}>
+          <h2 style={{ margin: 0, fontSize: 24 }}>👑 TOP POSTERS</h2>
+          <span style={{ opacity: 0.8, fontWeight: 750 }}>{creatorClips.length} loops</span>
+        </div>
+        {topPosters.length === 0 ? (
+          <div style={{ margin: "0 18px", padding: 22, borderRadius: 16, background: "#111", opacity: 0.85 }}>Poster wall is waiting for the first loop.</div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12, padding: "0 14px" }}>
+            {topPosters.map((clip, index) => poster(clip, index, true))}
+          </div>
+        )}
+      </div>
+
+      <div style={{ marginTop: 24 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 18px 12px" }}>
+          <h2 style={{ margin: 0, fontSize: 24 }}>↻ Dance Loops</h2>
+          <span style={{ opacity: 0.8, fontWeight: 750 }}>tap a poster</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, padding: "0 14px" }}>
+          {loops.map((clip, index) => poster(clip, index, false))}
+        </div>
+      </div>
+
+      <nav style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 2, display: "flex", justifyContent: "space-around", alignItems: "center", padding: "10px 8px 14px", background: "rgba(0,0,0,.94)", borderTop: "1px solid rgba(255,255,255,.14)" }}>
+        <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800 }}>⌂<br />Home</button>
+        <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800 }}>◎<br />Discover</button>
+        <button type="button" onClick={() => useJail.getState().setMode("upload")} style={{ width: 58, height: 42, border: "none", borderRadius: 14, background: `linear-gradient(90deg, ${auraColor}, #ff3d5a)`, color: "#fff", fontSize: 30, fontWeight: 900 }}>+</button>
+        <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800 }}>▶<br />Feed</button>
+        <button type="button" onClick={() => (onOpenOwnProfile ? onOpenOwnProfile() : onClose())} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800 }}>●<br />Me</button>
+      </nav>
     </section>
   );
 }
@@ -1068,7 +1312,7 @@ export function ProfileSheet({
               <h2>Follower Zone</h2>
               <p>Creators build their crowd. Supporters earn recognition for showing up.</p>
             </div>
-            <CompetitionPanel />
+            <CompetitionPanel onJump={onJump} />
             {!user ? (
               <p className="tip">
                 You can browse public standings as a guest. Sign in when you're

@@ -474,7 +474,7 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
           <div className="jb-section-title">Background</div>
           <div className="swatches">
             {CUSTOMIZE_BACKGROUNDS.map((item) => (
-              <button type="button" key={item} className={background === item ? `swatch on mesh-${item}` : `swatch mesh-${item}`} aria-pressed={background === item} onClick={() => setBackground(item)}>
+              <button type="button" key={item} className={background === item ? `swatch on mesh-${item}` : `swatch mesh-${item}`} aria-pressed={background === item} onClick={() => { setBackground(item); update("background", item); setMessage("Background set. Tap Save to publish it to your room."); }}>
                 <span className="swatch-label">{item}</span>
               </button>
             ))}

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 
 export type NameplateTemplateId =
   | "chrome-neon" | "ice-chrome" | "black-gold"
@@ -77,36 +77,62 @@ export function Nameplate({ name, templateId = "bubble-pop", paletteIndex = 0, s
   const t = NAMEPLATE_TEMPLATES.find((x) => x.id === templateId) ?? NAMEPLATE_TEMPLATES[3];
   const edge = NAMEPLATE_PALETTES[t.id][paletteIndex % 4] ?? t.edge;
   const text = cleanNameplateName(name);
-  const scale = text.length > 9 ? 0.72 : text.length > 7 ? 0.84 : text.length > 5 ? 0.94 : 1;
-  const vw = (size === "profile" ? 14 : size === "picker" ? 7.2 : 11) * scale;
+  const display = t.textTransform === "uppercase" ? text.toUpperCase() : text;
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const gradId = `jb-grad-${uid}`;
+  const shineId = `jb-shine-${uid}`;
+  const stops: { color: string; offset: string }[] = [];
+  const re = /(#[0-9a-fA-F]{3,8}|rgba?\([^)]+\))\s+(\d+)%/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(t.gradient)) !== null) stops.push({ color: m[1], offset: `${m[2]}%` });
+  if (!stops.length) stops.push({ color: "#ffffff", offset: "0%" }, { color: edge, offset: "100%" });
+  const horizontal = t.gradient.includes("92deg");
+  const charW = t.id === "chrome-neon" ? 0.8 : t.id === "ice-chrome" ? 0.76 : t.id === "black-gold" ? 0.74 : t.id === "bubble-pop" ? 0.64 : 0.52;
+  const widthUnits = Math.ceil(display.length * charW * 100 + 90);
+  const fontSize = t.id === "lavender-script" || t.id === "holo-celestial" ? 118 : 104;
+  const letterSpacing = parseFloat(t.letterSpacing) * 100 || 0;
+  const widthCss = size === "profile"
+    ? `min(88vw, ${Math.max(250, Math.round(widthUnits * 0.74))}px)`
+    : size === "picker" ? "100%"
+    : `min(74vw, ${Math.max(175, Math.round(widthUnits * 0.58))}px)`;
   const wrap: CSSProperties = {
-    position: "relative", display: "inline-block", maxWidth: "74vw",
-    padding: ".2em .3em .26em", transform: t.transform, fontFamily: t.fontFamily,
-    fontWeight: 900, fontSize: `clamp(26px, ${vw}vw, ${size === "profile" ? 78 : size === "picker" ? 38 : 56}px)`,
-    lineHeight: 0.95, letterSpacing: t.letterSpacing, textTransform: t.textTransform,
-    whiteSpace: "nowrap", userSelect: "none", filter: "drop-shadow(0 .06em .09em rgba(0,0,0,.6)) saturate(1.18)",
+    position: "relative", display: "inline-block", width: widthCss, maxWidth: "88vw",
+    transform: t.transform, userSelect: "none",
+    filter: "drop-shadow(0 5px 7px rgba(0,0,0,.55)) saturate(1.15)",
   };
-  const layer: CSSProperties = { position: "absolute", left: ".3em", top: ".2em", whiteSpace: "nowrap" };
-  const gradientText = (background: string): CSSProperties => ({
-    background, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent",
-  });
+  const textProps = {
+    x: "50%", y: 102, textAnchor: "middle" as const,
+    fontFamily: t.fontFamily, fontWeight: 900, fontSize, letterSpacing,
+    strokeLinejoin: "round" as const, paintOrder: "stroke fill" as const,
+  };
   return (
     <span className="jb-nameplate" style={wrap} aria-label={text}>
-      <span aria-hidden style={{ ...layer, color: t.extrude, transform: "translate(.045em,.055em)",
-        textShadow: `.02em .02em 0 ${t.extrude}, .04em .04em 0 ${t.extrude}, .06em .06em 0 ${t.extrude}, .09em .1em .14em rgba(0,0,0,.7)` }}>{text}</span>
-      <span aria-hidden style={{ ...layer, color: "transparent", WebkitTextStroke: `.11em ${edge}`, paintOrder: "stroke fill",
-        textShadow: `0 0 .22em ${t.glow}, 0 0 .5em ${t.glow}` }}>{text}</span>
-      <span style={{ position: "relative", ...gradientText(t.gradient), backgroundSize: "220% 220%", animation: "jb-name-shine 3.4s ease-in-out infinite",
-         }}>{text}</span>
-      <span aria-hidden style={{ ...layer, ...gradientText(
-        "linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0) 48%)"), opacity: 0.8 }}>{text}</span>
-      <span aria-hidden style={{ position: "absolute", left: "-.08em", top: "-.34em", fontSize: ".34em",
-        filter: "drop-shadow(0 .05em .08em rgba(0,0,0,.5))" }}>{t.sticker}</span>
-      <span aria-hidden style={{ position: "absolute", right: "-.12em", top: "-.28em", fontSize: ".38em",
-        filter: "drop-shadow(0 .05em .08em rgba(0,0,0,.5))" }}>{t.stickerAfter}</span>
-      <span aria-hidden style={{ position: "absolute", left: "4%", right: "4%", bottom: ".02em", height: ".09em",
-        borderRadius: 999, background: `linear-gradient(90deg,transparent,${edge},transparent)`,
-        boxShadow: `0 0 .25em ${t.glow}` }} />
+      <svg viewBox={`0 0 ${widthUnits} 162`} role="img" aria-label={text}
+        style={{ display: "block", width: "100%", height: "auto", overflow: "visible" }}>
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2={horizontal ? "1" : "0"} y2={horizontal ? "0" : "1"}>
+            {stops.map((s, i) => <stop key={i} offset={s.offset} stopColor={s.color} />)}
+          </linearGradient>
+          <linearGradient id={shineId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
+            <stop offset="48%" stopColor="#ffffff" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[10, 7, 4].map((o) => (
+          <text key={o} {...textProps} transform={`translate(${o * 0.55} ${o})`}
+            fill={t.extrude} stroke={t.extrude} strokeWidth={13}>{display}</text>
+        ))}
+        <text {...textProps} fill="none" stroke={edge} strokeWidth={15}
+          style={{ filter: `drop-shadow(0 0 9px ${t.glow}) drop-shadow(0 0 20px ${t.glow})` }}>{display}</text>
+        <text {...textProps} fill={`url(#${gradId})`} stroke="rgba(0,0,0,.45)" strokeWidth={2.5}>{display}</text>
+        <text {...textProps} fill={`url(#${shineId})`} opacity={0.85}>{display}</text>
+        <line x1="7%" x2="93%" y1="142" y2="142" stroke={edge} strokeWidth={7} strokeLinecap="round"
+          opacity={0.92} style={{ filter: `drop-shadow(0 0 8px ${t.glow})` }} />
+      </svg>
+      <span aria-hidden style={{ position: "absolute", left: "-2%", top: "-16%", fontSize: "clamp(15px,4.4vw,26px)",
+        filter: "drop-shadow(0 3px 5px rgba(0,0,0,.5))" }}>{t.sticker}</span>
+      <span aria-hidden style={{ position: "absolute", right: "-2%", top: "-13%", fontSize: "clamp(16px,4.8vw,28px)",
+        filter: "drop-shadow(0 3px 5px rgba(0,0,0,.5))" }}>{t.stickerAfter}</span>
     </span>
   );
 }

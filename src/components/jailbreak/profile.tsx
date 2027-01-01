@@ -615,13 +615,13 @@ export function CreatorProfileRoom({
   const avatarUrl = profile?.avatarUrl || fallbackAvatarUrl || creatorClips[0]?.avatarUrl;
   const auraColor = profile?.aura === "gold" ? "#ffb300" : profile?.aura === "blue" ? "#00b0ff" : "#ff1744";
   const background = profile?.background || "neon";
-  const lightHeader = false;
+  const lightHeader = background === "white";
   const headerBackground =
     background === "black" ? "#000" :
-    background === "white" ? "radial-gradient(circle at 85% 0%, #ff2d7b55, transparent 36%), linear-gradient(160deg, #1a0b16, #050505 68%)" :
+    background === "white" ? "radial-gradient(circle at 85% 0%, #ff2d7b33, transparent 36%), linear-gradient(160deg, #ffffff, #ffeef7 68%)" :
     background === "clouds" ? "radial-gradient(circle at 85% 0%, #00b0ff44, transparent 36%), linear-gradient(160deg, #0b1226, #050505 68%)" :
     background === "galaxy" ? "radial-gradient(circle at 20% 20%, #7c4dff66, transparent 34%), radial-gradient(circle at 85% 10%, #ff408166, transparent 30%), linear-gradient(160deg, #120826, #050505 65%)" :
-    background === "cyberpunk" ? "radial-gradient(circle at 15% 20%, #00e5ff55, transparent 32%), radial-gradient(circle at 88% 12%, #ff00e555, transparent 30%), linear-gradient(160deg, #07111f, #050505 65%)" :
+    background === "cyberpunk" ? "linear-gradient(160deg, rgba(7,17,31,.25), rgba(5,5,16,.72) 72%), url(/backgrounds/cyberpunk.webp) center center / cover no-repeat" :
     `radial-gradient(circle at 20% 20%, ${auraColor}55, transparent 34%), radial-gradient(circle at 85% 10%, ${auraColor}44, transparent 30%), linear-gradient(160deg, #1a0508, #050505 62%)`;
   const careerLikes = profile ? profile.careerLikes : creatorClips[0]?.creatorHearts ?? creatorClips.reduce((sum, clip) => sum + clip.hearts, 0);
   const stat = (value: number | string | null | undefined) => value === null ? "Hidden" : fmt(Number(value ?? 0));

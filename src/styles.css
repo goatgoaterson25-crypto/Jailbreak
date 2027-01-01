@@ -2509,8 +2509,19 @@ html,body{background:#050505!important;color:#fff}
 
 /* JB NAMEPLATE V2 + PET DRAG */
 @property --jb-shine { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
-.jb-nameplate{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;will-change:transform,filter}
+.jb-nameplate{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;}
 @keyframes jb-name-shine{0%,100%{background-position:50% 0%}50%{background-position:50% 100%}}
 .jb-companion{pointer-events:auto!important}
 .jb-companion .jb-pet-avatar,.jb-companion .jb-duck{pointer-events:auto!important;touch-action:none!important;cursor:grab;-webkit-user-select:none;user-select:none}
 .jb-companion .jb-pet-avatar:active,.jb-companion .jb-duck:active{cursor:grabbing}
+
+/* JB BACKGROUND FIX */
+.sheet{isolation:isolate}
+.sheet>.mesh{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important;overflow:hidden}
+.sheet>.sheet-scroll{position:relative!important;z-index:2!important;background:transparent!important}
+.sheet[data-background="black"]{background:#000!important}
+.sheet[data-background="white"]{background:#fff!important;color:#111!important}
+.sheet[data-background="cyberpunk"]{background:#050510!important}
+.mesh-black{background:#000!important}
+.mesh-white{background:#fff!important}
+.mesh-cyberpunk{background:#050510 url("/backgrounds/cyberpunk.webp") center center / cover no-repeat!important}

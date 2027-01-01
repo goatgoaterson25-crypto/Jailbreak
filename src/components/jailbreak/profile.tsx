@@ -5,6 +5,7 @@ import { channelNow, fmt, initialOf, type Background } from "@/lib/algo";
 import { useJail, type ClipMeta } from "@/lib/store";
 import { ProfileAccountHub } from "./profile-account-hub";
 import { PetAvatar } from "./pet-avatar";
+import { Nameplate, nameplateTemplateFor } from "./nameplate";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 const BACKGROUND_SURFACE_THEME: Record<Background, "light" | "dark"> = {
@@ -614,11 +615,11 @@ export function CreatorProfileRoom({
   const avatarUrl = profile?.avatarUrl || fallbackAvatarUrl || creatorClips[0]?.avatarUrl;
   const auraColor = profile?.aura === "gold" ? "#ffb300" : profile?.aura === "blue" ? "#00b0ff" : "#ff1744";
   const background = profile?.background || "neon";
-  const lightHeader = background === "white";
+  const lightHeader = false;
   const headerBackground =
     background === "black" ? "#000" :
-    background === "white" ? "#fff" :
-    background === "clouds" ? "linear-gradient(160deg, #bfe9ff, #ffe7f3 55%, #fff7d6)" :
+    background === "white" ? "radial-gradient(circle at 85% 0%, #ff2d7b55, transparent 36%), linear-gradient(160deg, #1a0b16, #050505 68%)" :
+    background === "clouds" ? "radial-gradient(circle at 85% 0%, #00b0ff44, transparent 36%), linear-gradient(160deg, #0b1226, #050505 68%)" :
     background === "galaxy" ? "radial-gradient(circle at 20% 20%, #7c4dff66, transparent 34%), radial-gradient(circle at 85% 10%, #ff408166, transparent 30%), linear-gradient(160deg, #120826, #050505 65%)" :
     background === "cyberpunk" ? "radial-gradient(circle at 15% 20%, #00e5ff55, transparent 32%), radial-gradient(circle at 88% 12%, #ff00e555, transparent 30%), linear-gradient(160deg, #07111f, #050505 65%)" :
     `radial-gradient(circle at 20% 20%, ${auraColor}55, transparent 34%), radial-gradient(circle at 85% 10%, ${auraColor}44, transparent 30%), linear-gradient(160deg, #1a0508, #050505 62%)`;
@@ -705,7 +706,7 @@ export function CreatorProfileRoom({
         }}
       >
         {src ? (
-          <video src={src} muted playsInline preload="metadata" style={{ width: "100%", aspectRatio: "3 / 4", objectFit: "cover", display: "block" }} />
+          <video src={src} muted playsInline preload="auto" onLoadedMetadata={(e) => { e.currentTarget.currentTime = Math.min(0.25, (e.currentTarget.duration || 1) / 5); }} style={{ width: "100%", aspectRatio: "3 / 4", objectFit: "cover", display: "block", background: "#000" }} />
         ) : (
           <div style={{ width: "100%", aspectRatio: "3 / 4", display: "grid", placeItems: "center", fontSize: 42, background: headerBackground }}>{name.slice(0, 1).toUpperCase()}</div>
         )}
@@ -720,8 +721,8 @@ export function CreatorProfileRoom({
   };
 
   return (
-    <section style={{ position: "fixed", inset: 0, zIndex: 90, overflowY: "auto", background: "#050505", color: "#fff", fontFamily: "Inter, system-ui, sans-serif", paddingBottom: 86 }}>
-      <div style={{ position: "relative", overflow: "hidden", minHeight: 430, padding: "18px 18px 18px", background: headerBackground, color: lightHeader ? "#111" : "#fff", borderBottom: `3px solid ${auraColor}` }}>
+    <section style={{ position: "fixed", inset: 0, zIndex: 90, overflowY: "auto", background: "#050505", color: "#fff", fontFamily: "Inter, system-ui, sans-serif", paddingBottom: 116 }}>
+      <div style={{ position: "relative", overflow: "hidden", minHeight: 296, padding: "64px 18px 16px", background: headerBackground, color: lightHeader ? "#111" : "#fff", borderBottom: `3px solid ${auraColor}` }}>
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 6, background: auraColor, boxShadow: `0 0 22px ${auraColor}` }} />
         <button type="button" onClick={onClose} aria-label="Back to feed" style={{ position: "absolute", top: 42, left: 16, width: 44, height: 44, borderRadius: 999, border: "1px solid rgba(255,255,255,.35)", background: "rgba(0,0,0,.45)", color: "#fff", fontSize: 28, lineHeight: 1 }}>‹</button>
         {avatarUrl ? (
@@ -729,23 +730,23 @@ export function CreatorProfileRoom({
         ) : (
           <div style={{ position: "absolute", top: 42, right: 16, width: 104, height: 104, borderRadius: 999, display: "grid", placeItems: "center", fontSize: 42, fontWeight: 900, background: "#1c1c1c", color: "#fff", border: `4px solid ${auraColor}`, boxShadow: `0 0 28px ${auraColor}` }}>{name.slice(0, 1).toUpperCase()}</div>
         )}
-        <div style={{ position: "absolute", left: 24, top: 104, transform: "rotate(-8deg)", fontFamily: "cursive", fontSize: 20, textShadow: lightHeader ? "none" : "0 2px 12px #000" }}>shameless fun ♥</div>
-        <div style={{ position: "absolute", right: 24, top: 168, transform: "rotate(5deg)", fontFamily: "cursive", fontSize: 19, textAlign: "right", textShadow: lightHeader ? "none" : "0 2px 12px #000" }}>no pressure<br />just dance ♥</div>
-        <div style={{ textAlign: "center", marginTop: 58, fontSize: 30, textShadow: `0 0 18px ${auraColor}` }}>{ornamentText}</div>
-        <h1 style={{ margin: "0 92px 0 0", textAlign: "center", fontSize: "clamp(52px, 17vw, 92px)", lineHeight: 0.95, fontWeight: 1000, letterSpacing: profile?.nameStyle === "graffiti" ? -2 : 0, transform: profile?.nameStyle === "graffiti" ? "rotate(-3deg)" : undefined, fontFamily: nameFont, fontStyle: profile?.nameStyle === "hailey-serif" ? "italic" : undefined, textShadow: lightHeader ? `0 0 18px ${auraColor}` : `4px 4px 0 #000, 0 0 24px ${auraColor}, 0 0 46px ${auraColor}` }}>{name}</h1>
+        
+        
+        
+        <div style={{ textAlign: "center", margin: "6px 104px 0 0" }}><Nameplate name={name} templateId={nameplateTemplateFor(name, profile?.nameStyle)} size="profile" /></div>
         {profile?.petEnabled !== false && profile?.petId ? (
-          <div style={{ position: "absolute", left: 8, bottom: 88, width: 128, minHeight: 128, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", filter: `drop-shadow(0 0 18px ${auraColor})` }}>
+          <div style={{ position: "absolute", right: 14, bottom: 52, width: 96, minHeight: 96, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", filter: `drop-shadow(0 0 18px ${auraColor})` }}>
             <PetAvatar petId={profile.petId} className="jb-creator-room-pet" />
             <span style={{ marginTop: 4, padding: "3px 9px", borderRadius: 999, background: "rgba(0,0,0,.55)", color: "#fff", fontSize: 12, fontWeight: 900 }}>{profile.petName || "Microduck"} · Lv {profile.petLevel ?? 1}</span>
           </div>
         ) : !profile ? (
           <div style={{ position: "absolute", left: 14, bottom: 104, fontSize: 92, filter: `drop-shadow(0 0 18px ${auraColor})` }}>🦆</div>
         ) : null}
-        <p style={{ margin: "118px 0 0", fontSize: 15, fontWeight: 650, textShadow: lightHeader ? "none" : "0 2px 12px #000" }}>
+        <p style={{ margin: "16px 0 0", maxWidth: "66%", fontSize: 15, fontWeight: 650, textShadow: lightHeader ? "none" : "0 2px 12px #000" }}>
           {profile?.nameDrop || "dance loops daily ♥ cute chaos • shameless fun, no pressure here"}
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-          {[profile?.role === "discoverer" ? "discoverer" : "creator", creatorClips[0]?.channel || "dance loops", "shameless fun", "no pressure just vibes"].map((tag) => (
+          {[profile?.role === "discoverer" ? "discoverer" : "creator", creatorClips[0]?.channel || "dance loops"].map((tag) => (
             <span key={tag} style={{ padding: "7px 12px", borderRadius: 999, border: "1px solid rgba(255,255,255,.28)", background: "rgba(0,0,0,.42)", color: "#fff", fontSize: 13, fontWeight: 700 }}>♥ {tag}</span>
           ))}
         </div>
@@ -782,7 +783,7 @@ export function CreatorProfileRoom({
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 18px 12px" }}>
           <h2 style={{ margin: 0, fontSize: 24 }}>👑 TOP POSTERS</h2>
-          <span style={{ opacity: 0.8, fontWeight: 750 }}>{creatorClips.length} loops</span>
+          <span style={{ opacity: 0.8, fontWeight: 750 }}>{creatorClips.length} {creatorClips.length === 1 ? "loop" : "loops"}</span>
         </div>
         {topPosters.length === 0 ? (
           <div style={{ margin: "0 18px", padding: 22, borderRadius: 16, background: "#111", opacity: 0.85 }}>Poster wall is waiting for the first loop.</div>

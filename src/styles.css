@@ -2489,3 +2489,20 @@
 @media (prefers-reduced-motion: reduce) {
   .jb-pet-cyber_bunny img { animation: none !important; }
 }
+
+/* JB POLISH 2027 */
+html,body{background:#050505!important;color:#fff}
+.cover-video{width:100%!important;height:100%!important;object-fit:cover!important;background:#000}
+.sheet,.sheet-scroll{background:radial-gradient(circle at 85% 0%,rgba(255,45,123,.16),transparent 34%),linear-gradient(180deg,#0b0b12,#050505 42%)!important;color:#fff!important}
+.sheet[data-background="white"],.sheet[data-surface-theme="light"]{--profile-ink:#fff;--profile-ink-2:rgba(255,255,255,.72);--profile-surface-2:rgba(255,255,255,.07);--profile-border:rgba(255,255,255,.14);--profile-selected-bg:rgba(255,45,123,.18);background:#050505!important;color:#fff!important}
+.sheet-scroll{padding-bottom:140px!important}
+.sheet .card,.sheet .jb-account{background:rgba(255,255,255,.06)!important;color:#fff!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:24px!important;box-shadow:0 18px 44px rgba(0,0,0,.35)}
+.jb-field input,.jb-field select,.jb-field textarea,.jb-handle-input{background:rgba(255,255,255,.08)!important;color:#fff!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:16px!important}
+.jb-destination-nav{position:fixed!important;left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;z-index:80!important;border-radius:24px!important;background:rgba(8,8,16,.92)!important;border:1px solid rgba(255,255,255,.14)!important;backdrop-filter:blur(16px);box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.thumb{border-radius:16px!important;overflow:hidden;background:#111!important}
+.thumb video{width:100%!important;height:100%!important;object-fit:cover!important;background:#000}
+.jb-pet-picker-sprite{height:96px!important}
+.jb-pet-picker-sprite img,.jb-pet-stage img,.jb-creator-room-pet,[class*="pet"] img{object-fit:contain!important;max-width:100%!important}
+.jb-creator-room-pet{width:92px!important;height:92px!important}
+.jb-companion{pointer-events:none!important}
+.jb-companion button{pointer-events:auto!important}

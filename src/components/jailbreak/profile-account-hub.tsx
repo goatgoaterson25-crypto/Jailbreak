@@ -369,7 +369,7 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
         <>
       <label className="jb-field">
         Public handle
-        <span className="jb-muted">This is what people see on your videos.</span>
+        <span className="jb-muted">Your @ name on videos.</span>
         <span className="jb-handle-input">
           <span aria-hidden="true">@</span>
           <input
@@ -523,11 +523,11 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
           <label className="jb-field">
             <span>Name ornaments (up to 3)</span>
             <input value={profile.nameOrnaments.join(", ")} maxLength={80}
-              placeholder="Ornament IDs, separated by commas"
+              placeholder="Pick ornaments below"
               onChange={(e) => update("nameOrnaments",
                 [...new Set(e.target.value.split(",").map((v) => v.trim().toLowerCase())
                   .filter((v) => /^[a-z0-9_-]{1,24}$/.test(v)))].slice(0, 3))} />
-            <span className="jb-muted">Up to three saved ornament IDs.</span>
+            <span className="jb-muted">Pick up to three.</span>
           </label>
           <div className="chips">
             {["🦋", "✨", "💅", "🌙", "🌸"].map((emoji) => (

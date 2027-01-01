@@ -2506,3 +2506,11 @@ html,body{background:#050505!important;color:#fff}
 .jb-creator-room-pet{width:92px!important;height:92px!important}
 .jb-companion{pointer-events:none!important}
 .jb-companion button{pointer-events:auto!important}
+
+/* JB NAMEPLATE V2 + PET DRAG */
+@property --jb-shine { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+.jb-nameplate{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;will-change:transform,filter}
+@keyframes jb-name-shine{0%,100%{background-position:50% 0%}50%{background-position:50% 100%}}
+.jb-companion{pointer-events:auto!important}
+.jb-companion .jb-pet-avatar,.jb-companion .jb-duck{pointer-events:auto!important;touch-action:none!important;cursor:grab;-webkit-user-select:none;user-select:none}
+.jb-companion .jb-pet-avatar:active,.jb-companion .jb-duck:active{cursor:grabbing}

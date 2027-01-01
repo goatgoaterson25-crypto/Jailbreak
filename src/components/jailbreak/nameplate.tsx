@@ -84,22 +84,22 @@ export function Nameplate({ name, templateId = "bubble-pop", paletteIndex = 0, s
     padding: ".2em .3em .26em", transform: t.transform, fontFamily: t.fontFamily,
     fontWeight: 900, fontSize: `clamp(26px, ${vw}vw, ${size === "profile" ? 78 : size === "picker" ? 38 : 56}px)`,
     lineHeight: 0.95, letterSpacing: t.letterSpacing, textTransform: t.textTransform,
-    whiteSpace: "nowrap", userSelect: "none", filter: "drop-shadow(0 .05em .08em rgba(0,0,0,.55))",
+    whiteSpace: "nowrap", userSelect: "none", filter: "drop-shadow(0 .06em .09em rgba(0,0,0,.6)) saturate(1.18)",
   };
   const layer: CSSProperties = { position: "absolute", left: ".3em", top: ".2em", whiteSpace: "nowrap" };
   const gradientText = (background: string): CSSProperties => ({
     background, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent",
   });
   return (
-    <span style={wrap} aria-label={text}>
+    <span className="jb-nameplate" style={wrap} aria-label={text}>
       <span aria-hidden style={{ ...layer, color: t.extrude, transform: "translate(.045em,.055em)",
-        textShadow: `.03em .03em 0 ${t.extrude}, .07em .08em .12em rgba(0,0,0,.65)` }}>{text}</span>
-      <span aria-hidden style={{ ...layer, color: "transparent", WebkitTextStroke: `.055em ${edge}`,
+        textShadow: `.02em .02em 0 ${t.extrude}, .04em .04em 0 ${t.extrude}, .06em .06em 0 ${t.extrude}, .09em .1em .14em rgba(0,0,0,.7)` }}>{text}</span>
+      <span aria-hidden style={{ ...layer, color: "transparent", WebkitTextStroke: `.11em ${edge}`, paintOrder: "stroke fill",
         textShadow: `0 0 .22em ${t.glow}, 0 0 .5em ${t.glow}` }}>{text}</span>
-      <span style={{ position: "relative", ...gradientText(t.gradient),
+      <span style={{ position: "relative", ...gradientText(t.gradient), backgroundSize: "220% 220%", animation: "jb-name-shine 3.4s ease-in-out infinite",
          }}>{text}</span>
       <span aria-hidden style={{ ...layer, ...gradientText(
-        "linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0) 48%)"), opacity: 0.55 }}>{text}</span>
+        "linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0) 48%)"), opacity: 0.8 }}>{text}</span>
       <span aria-hidden style={{ position: "absolute", left: "-.08em", top: "-.34em", fontSize: ".34em",
         filter: "drop-shadow(0 .05em .08em rgba(0,0,0,.5))" }}>{t.sticker}</span>
       <span aria-hidden style={{ position: "absolute", right: "-.12em", top: "-.28em", fontSize: ".38em",

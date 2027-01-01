@@ -624,13 +624,14 @@ function normalizeProfileCustomization(value: unknown): ProfileCustomization {
   };
 }
 
-type Destination = "home" | "profile" | "follower";
+type Destination = "home" | "profile" | "follower" | "microducks";
 type ArchiveTab = "posted" | "liked";
 
 const DESTINATIONS: { id: Destination; label: string; icon: string }[] = [
   { id: "home", label: "HOME", icon: "⌂" },
   { id: "profile", label: "PROFILE", icon: "◉" },
   { id: "follower", label: "FOLLOWER ZONE", icon: "♛" },
+  { id: "microducks", label: "MICRODUCKS", icon: "🦆" },
 ];
 
 export function ProfileSheet({
@@ -946,6 +947,11 @@ export function ProfileSheet({
                 <b>Follower Zone</b>
                 <small>Creator standings and supporter recognition.</small>
               </button>
+              <button type="button" onClick={() => goTo("microducks")}>
+                <span>🦆</span>
+                <b>Microducks</b>
+                <small>Your companion, progress and wardrobe.</small>
+              </button>
             </div>
 
             <section className="card">
@@ -1069,6 +1075,17 @@ export function ProfileSheet({
                 ready to follow creators and participate.
               </p>
             ) : null}
+          </section>
+        ) : null}
+
+        {!isPending && destination === "microducks" ? (
+          <section className="jb-destination-content">
+            <div className="jb-destination-heading">
+              <p className="jb-kicker">YOUR COMPANION COLLECTION</p>
+              <h2>Microducks</h2>
+              <p>Choose your companion, grow through genuine activity, and build its look.</p>
+            </div>
+            <ProfileAccountHub view="pets" />
           </section>
         ) : null}
 

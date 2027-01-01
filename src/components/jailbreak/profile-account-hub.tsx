@@ -29,6 +29,8 @@ type ShowcaseVisibility = {
   careerLikes: boolean; followers: boolean; following: boolean; topVideos: boolean;
   topFollowers: boolean; likedVideos: boolean; topCreators: boolean; pet: boolean;
 };
+const CUSTOMIZE_BACKGROUNDS = ["galaxy", "clouds", "neon", "black", "white", "cyberpunk"] as const;
+const CUSTOMIZE_AURAS = ["pink", "gold", "blue"] as const;
 const SHOWCASE_OPTIONS = [
   ["careerLikes", "Career likes"], ["followers", "Followers"],
   ["following", "Following"], ["topVideos", "Top videos"],
@@ -125,7 +127,7 @@ const OUTFITS: { id: OutfitId; title: string; detail: string; locked?: boolean }
   { id: "royal-glow", title: "Royal glow", detail: "Secret collection", locked: true },
 ];
 
-export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pets" }) {
+export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pets" | "customize" }) {
   const { user, isPending } = useCurrentUserState();
   const name = useJail((s) => s.name);
   const aura = useJail((s) => s.aura);
@@ -136,6 +138,12 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
   const setAura = useJail((s) => s.setAura);
   const setBackground = useJail((s) => s.setBackground);
   const pushToast = useJail((s) => s.pushToast);
+  const addEmoji = useJail((s) => s.addEmoji);
+  const toggleButterflies = useJail((s) => s.toggleButterflies);
+  const toggleSparkles = useJail((s) => s.toggleSparkles);
+  const filterUnlocked = useJail((s) => s.filterUnlocked);
+  const filterOn = useJail((s) => s.filterOn);
+  const toggleFilter = useJail((s) => s.toggleFilter);
   const setPetProfile = useJail((s) => s.setPetProfile);
   const petLevel = useJail((s) => s.petLevel);
   const petXp = useJail((s) => s.petXp);
@@ -356,7 +364,7 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
 
   return (
     <section className="card jb-account">
-      <p className="jb-kicker">YOUR ACCOUNT</p>
+      <p className="jb-kicker">{view === "customize" ? "CUSTOMIZE STUDIO" : "YOUR ACCOUNT"}</p>
       {view === "account" ? (
         <>
       <label className="jb-field">
@@ -383,6 +391,24 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
 
       {!loaded ? <p>Loading your saved profile…</p> : (
         <>
+          <div className="jb-section-title">Your lane</div>
+          <div className="jb-role-grid">
+            <button type="button" className={profile.role === "creator" ? "jb-role selected" : "jb-role"} onClick={() => update("role", "creator")}>
+              <b>✨ Creator</b><span>Post videos, build your name and grow your crowd.</span>
+            </button>
+            <button type="button" className={profile.role === "discoverer" ? "jb-role selected" : "jb-role"} onClick={() => update("role", "discoverer")}>
+              <b>🌀 Discoverer</b><span>Find new loops, follow creators and collect discoveries.</span>
+            </button>
+          </div>
+
+        </>
+        )}
+        </>
+      ) : null}
+
+      {view === "customize" ? (
+        <>
+          <div className="jb-section-title">Look</div>
           <div className="jb-avatar-picker">
             <div className="jb-section-title">Profile picture</div>
             <p className="jb-muted">No profile picture? Pick Milo or Mimi instead.</p>
@@ -445,22 +471,73 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
               >Remove uploaded photo</button>
             ) : null}
           </div>
-          <div className="jb-section-title">Your lane</div>
-          <div className="jb-role-grid">
-            <button type="button" className={profile.role === "creator" ? "jb-role selected" : "jb-role"} onClick={() => update("role", "creator")}>
-              <b>✨ Creator</b><span>Post videos, build your name and grow your crowd.</span>
-            </button>
-            <button type="button" className={profile.role === "discoverer" ? "jb-role selected" : "jb-role"} onClick={() => update("role", "discoverer")}>
-              <b>🌀 Discoverer</b><span>Find new loops, follow creators and collect discoveries.</span>
-            </button>
+          <div className="jb-section-title">Background</div>
+          <div className="swatches">
+            {CUSTOMIZE_BACKGROUNDS.map((item) => (
+              <button type="button" key={item} className={background === item ? `swatch on mesh-${item}` : `swatch mesh-${item}`} aria-pressed={background === item} onClick={() => setBackground(item)}>
+                <span className="swatch-label">{item}</span>
+              </button>
+            ))}
           </div>
-
-        </>
-        )}
+          <div className="jb-section-title">Aura</div>
+          <div className="swatches">
+            {CUSTOMIZE_AURAS.map((item) => (
+              <button type="button" key={item} className={aura === item ? "swatch on" : "swatch"} aria-pressed={aura === item} onClick={() => setAura(item)}>
+                <span className={`aura aura-${item}`} />
+                <span className="swatch-label">{item}</span>
+              </button>
+            ))}
+          </div>
+          <div className="jb-section-title">Name</div>
+          <div className="jb-section-title">Name Drip</div>
+          <label className="jb-field">
+            <span>Name Drop</span>
+            <input value={profile.nameDrop} maxLength={80}
+              placeholder="Your signature name or symbols"
+              onChange={(e) => update("nameDrop", e.target.value)} />
+          </label>
+          <label className="jb-field">
+            <span>Name style</span>
+            <select value={profile.nameStyle}
+              onChange={(e) => update("nameStyle", e.target.value as NameStyle)}>
+              <option value="clean">Clean</option>
+              <option value="hailey-serif">Hailey serif</option>
+              <option value="graffiti">Graffiti</option>
+              <option value="bubble">Bubble</option>
+              <option value="chrome">Chrome</option>
+              <option value="neon">Neon</option>
+              <option value="marker">Marker</option>
+            </select>
+          </label>
+          <label className="jb-field">
+            <span>Name effect</span>
+            <select value={profile.nameEffect}
+              onChange={(e) => update("nameEffect", e.target.value as NameEffect)}>
+              <option value="none">None</option>
+              <option value="soft-glow">Soft glow</option>
+              <option value="outline">Outline</option>
+              <option value="gradient">Gradient</option>
+              <option value="subtle-shadow">Subtle shadow</option>
+            </select>
+          </label>
+          <label className="jb-field">
+            <span>Name ornaments (up to 3)</span>
+            <input value={profile.nameOrnaments.join(", ")} maxLength={80}
+              placeholder="Ornament IDs, separated by commas"
+              onChange={(e) => update("nameOrnaments",
+                [...new Set(e.target.value.split(",").map((v) => v.trim().toLowerCase())
+                  .filter((v) => /^[a-z0-9_-]{1,24}$/.test(v)))].slice(0, 3))} />
+            <span className="jb-muted">Up to three saved ornament IDs.</span>
+          </label>
+          <div className="chips">
+            {["🦋", "✨", "💅", "🌙", "🌸"].map((emoji) => (
+              <button key={emoji} type="button" className="chip" onClick={() => addEmoji(emoji)}>{emoji}</button>
+            ))}
+          </div>
         </>
       ) : null}
 
-      {view === "pets" ? (
+      {view === "pets" || view === "customize" ? (
         <>
           <div className="jb-pet-head">
             <div><div className="jb-section-title">Microduck club</div><p className="jb-muted">Choose your companion or go solo. No pet is required.</p></div>
@@ -505,46 +582,6 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
 
       {view === "account" ? (
         <>
-          <div className="jb-section-title">Name Drip</div>
-          <label className="jb-field">
-            <span>Name Drop</span>
-            <input value={profile.nameDrop} maxLength={80}
-              placeholder="Your signature name or symbols"
-              onChange={(e) => update("nameDrop", e.target.value)} />
-          </label>
-          <label className="jb-field">
-            <span>Name style</span>
-            <select value={profile.nameStyle}
-              onChange={(e) => update("nameStyle", e.target.value as NameStyle)}>
-              <option value="clean">Clean</option>
-              <option value="hailey-serif">Hailey serif</option>
-              <option value="graffiti">Graffiti</option>
-              <option value="bubble">Bubble</option>
-              <option value="chrome">Chrome</option>
-              <option value="neon">Neon</option>
-              <option value="marker">Marker</option>
-            </select>
-          </label>
-          <label className="jb-field">
-            <span>Name effect</span>
-            <select value={profile.nameEffect}
-              onChange={(e) => update("nameEffect", e.target.value as NameEffect)}>
-              <option value="none">None</option>
-              <option value="soft-glow">Soft glow</option>
-              <option value="outline">Outline</option>
-              <option value="gradient">Gradient</option>
-              <option value="subtle-shadow">Subtle shadow</option>
-            </select>
-          </label>
-          <label className="jb-field">
-            <span>Name ornaments (up to 3)</span>
-            <input value={profile.nameOrnaments.join(", ")} maxLength={80}
-              placeholder="Ornament IDs, separated by commas"
-              onChange={(e) => update("nameOrnaments",
-                [...new Set(e.target.value.split(",").map((v) => v.trim().toLowerCase())
-                  .filter((v) => /^[a-z0-9_-]{1,24}$/.test(v)))].slice(0, 3))} />
-            <span className="jb-muted">Up to three saved ornament IDs.</span>
-          </label>
           <div className="jb-section-title">Profile showcase visibility</div>
           <p className="jb-muted">Choose which showcase sections appear on your profile.</p>
           <div className="jb-showcase-visibility">
@@ -555,6 +592,17 @@ export function ProfileAccountHub({ view = "account" }: { view?: "account" | "pe
                   onChange={(e) => updateShowcase(key, e.target.checked)} />
               </label>
             ))}
+          </div>
+        </>
+      ) : null}
+
+      {view === "customize" ? (
+        <>
+          <div className="jb-section-title">Effects</div>
+          <div className="toggles">
+            <button type="button" className={butterflies ? "toggle on" : "toggle"} aria-pressed={butterflies} onClick={toggleButterflies}>Butterflies {butterflies ? "on" : "off"}</button>
+            <button type="button" className={sparkles ? "toggle on" : "toggle"} aria-pressed={sparkles} onClick={toggleSparkles}>Sparkles {sparkles ? "on" : "off"}</button>
+            <button type="button" className={filterOn ? "toggle on" : "toggle"} disabled={!filterUnlocked} aria-pressed={filterOn} onClick={toggleFilter}>{filterUnlocked ? (filterOn ? "Glitch filter on" : "Glitch filter off") : "Glitch filter locked"}</button>
           </div>
         </>
       ) : null}

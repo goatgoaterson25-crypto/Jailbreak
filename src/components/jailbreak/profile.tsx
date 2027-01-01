@@ -1,13 +1,11 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { channelNow, fmt, initialOf, type Aura, type Background } from "@/lib/algo";
+import { channelNow, fmt, initialOf, type Background } from "@/lib/algo";
 import { useJail, type ClipMeta } from "@/lib/store";
 import { ProfileAccountHub } from "./profile-account-hub";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
-const CHIPS = ["🦋", "✨", "💅", "🌙", "🌸"];
-const BACKGROUNDS: Background[] = ["galaxy", "clouds", "neon", "black", "white", "cyberpunk"];
 const BACKGROUND_SURFACE_THEME: Record<Background, "light" | "dark"> = {
   galaxy: "dark",
   clouds: "dark",
@@ -16,7 +14,6 @@ const BACKGROUND_SURFACE_THEME: Record<Background, "light" | "dark"> = {
   white: "light",
   cyberpunk: "dark",
 };
-const AURAS: Aura[] = ["pink", "gold", "blue"];
 
 export function Overlays({ butterflies, sparkles }: { butterflies: boolean; sparkles: boolean }) {
   if (!butterflies && !sparkles) return null;
@@ -59,10 +56,10 @@ export function AuraOrb({
   avatarUrl?: string | null;
   displayName?: string;
 }) {
-  const aura = useJail((s) => s.aura);
   const ownAvatar = useJail((s) => s.avatar);
   const defaultAvatarUrl = useJail((s) => s.defaultAvatarUrl);
   const name = useJail((s) => s.name);
+  const aura = useJail((s) => s.aura);
   const setAvatar = useJail((s) => s.setAvatar);
   const pushToast = useJail((s) => s.pushToast);
   const avatar = avatarUrl === undefined ? (ownAvatar || defaultAvatarUrl) : avatarUrl;
@@ -627,14 +624,13 @@ function normalizeProfileCustomization(value: unknown): ProfileCustomization {
   };
 }
 
-type Destination = "home" | "profile" | "follower" | "microducks";
+type Destination = "home" | "profile" | "follower";
 type ArchiveTab = "posted" | "liked";
 
 const DESTINATIONS: { id: Destination; label: string; icon: string }[] = [
   { id: "home", label: "HOME", icon: "⌂" },
   { id: "profile", label: "PROFILE", icon: "◉" },
   { id: "follower", label: "FOLLOWER ZONE", icon: "♛" },
-  { id: "microducks", label: "MICRODUCKS", icon: "🦆" },
 ];
 
 export function ProfileSheet({
@@ -654,19 +650,9 @@ export function ProfileSheet({
   const ownClips = user ? clips.filter((clip) => clip.creatorId === user.id) : [];
   const name = useJail((s) => s.name);
   const setName = useJail((s) => s.setName);
-  const addEmoji = useJail((s) => s.addEmoji);
   const background = useJail((s) => s.background);
-  const setBackground = useJail((s) => s.setBackground);
-  const aura = useJail((s) => s.aura);
-  const setAura = useJail((s) => s.setAura);
   const butterflies = useJail((s) => s.butterflies);
   const sparkles = useJail((s) => s.sparkles);
-  const toggleButterflies = useJail((s) => s.toggleButterflies);
-  const toggleSparkles = useJail((s) => s.toggleSparkles);
-  const filterUnlocked = useJail((s) => s.filterUnlocked);
-  const filterOn = useJail((s) => s.filterOn);
-  const toggleFilter = useJail((s) => s.toggleFilter);
-  const moneyGun = useJail((s) => s.moneyGun);
   const isQueen = useJail((s) => s.isQueen);
   const queenCount = useJail((s) => s.queenCount);
   const [creatorHearts, setCreatorHearts] = useState(0);
@@ -676,6 +662,7 @@ export function ProfileSheet({
   const pushToast = useJail((s) => s.pushToast);
 
   const [destination, setDestination] = useState<Destination>("home");
+  const [customizeOpen, setCustomizeOpen] = useState(false);
   const [archiveTab, setArchiveTab] = useState<ArchiveTab>("posted");
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [likedLoading, setLikedLoading] = useState(false);
@@ -838,8 +825,13 @@ export function ProfileSheet({
     }
   }
 
+  useEffect(() => {
+    if (destination !== "profile") setCustomizeOpen(false);
+  }, [destination]);
+
   function goTo(next: Destination) {
     setDestination(next);
+    if (next !== "profile") setCustomizeOpen(false);
   }
 
   const likedClips = clips.filter((clip) => likedIds.includes(clip.id));
@@ -954,11 +946,6 @@ export function ProfileSheet({
                 <b>Follower Zone</b>
                 <small>Creator standings and supporter recognition.</small>
               </button>
-              <button type="button" onClick={() => goTo("microducks")}>
-                <span>🦆</span>
-                <b>Microducks</b>
-                <small>Your companion, progress and wardrobe.</small>
-              </button>
             </div>
 
             <section className="card">
@@ -1051,108 +1038,6 @@ export function ProfileSheet({
                   Add more videos
                 </button>
 
-                <section className="card">
-                  <h3>3D backgrounds <span>tap to switch</span></h3>
-                  <div className="swatches">
-                    {BACKGROUNDS.map((bg) => (
-                      <button
-                        key={bg}
-                        type="button"
-                        className={background === bg ? `swatch on mesh-${bg}` : `swatch mesh-${bg}`}
-                        aria-pressed={background === bg}
-                        onClick={() => setBackground(bg)}
-                      >
-                        <span className="swatch-label">{bg}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
-
-
-                <section className="card">
-                  <h3>Aura <span>{isQueen ? "queen gold takes tonight" : "your color"}</span></h3>
-                  <div className="swatches">
-                    {AURAS.map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        className={aura === color ? "swatch on" : "swatch"}
-                        aria-pressed={aura === color}
-                        onClick={() => setAura(color)}
-                      >
-                        <span className={`aura aura-${color}`} />
-                        <span className="swatch-label">{color}</span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <p className="tip">
-                    {moneyGun
-                      ? "Money gun is live. Hold two fingers on a loop."
-                      : "Fill 3 treats to unlock the money gun."}
-                  </p>
-                </section>
-
-
-
-                <section className="card">
-                  <h3>Overlays <span>on the floor too</span></h3>
-                  <div className="toggles">
-                    <button
-                      type="button"
-                      className={butterflies ? "toggle on" : "toggle"}
-                      aria-pressed={butterflies}
-                      onClick={toggleButterflies}
-                    >
-                      🦋 butterflies {butterflies ? "on" : "off"}
-                    </button>
-                    <button
-                      type="button"
-                      className={sparkles ? "toggle on" : "toggle"}
-                      aria-pressed={sparkles}
-                      onClick={toggleSparkles}
-                    >
-                      ✨ sparkles {sparkles ? "on" : "off"}
-                    </button>
-                  </div>
-                </section>
-
-
-
-                <section className="card">
-                  <h3>Name drip <span>tap to add</span></h3>
-                  <div className="chips">
-                    {CHIPS.map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        className="chip"
-                        onClick={() => addEmoji(emoji)}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
-
-
-
-                <section className="card">
-                  <h3>Filter</h3>
-                  <div className="toggles">
-                    <button
-                      type="button"
-                      className={filterOn ? "toggle on" : "toggle"}
-                      disabled={!filterUnlocked}
-                      aria-pressed={filterOn}
-                      onClick={toggleFilter}
-                    >
-                      {filterUnlocked ? (filterOn ? "Glitch filter on" : "Glitch filter off") : "Filter locked"}
-                    </button>
-                  </div>
-                </section>
               </>
             ) : (
               <p className="tip">
@@ -1161,7 +1046,12 @@ export function ProfileSheet({
               </p>
             )}
 
-            <ProfileAccountHub view="account" />
+            {user ? (
+              <button className="go jb-customize-toggle" type="button" aria-expanded={customizeOpen} onClick={() => setCustomizeOpen((value) => !value)}>
+                {customizeOpen ? "Close Customize" : "Customize"}
+              </button>
+            ) : null}
+            <ProfileAccountHub view={customizeOpen && user ? "customize" : "account"} />
           </section>
         ) : null}
 
@@ -1179,17 +1069,6 @@ export function ProfileSheet({
                 ready to follow creators and participate.
               </p>
             ) : null}
-          </section>
-        ) : null}
-
-        {!isPending && destination === "microducks" ? (
-          <section className="jb-destination-content">
-            <div className="jb-destination-heading">
-              <p className="jb-kicker">YOUR COMPANION COLLECTION</p>
-              <h2>Microducks</h2>
-              <p>Choose your companion, grow through genuine activity, and build its look.</p>
-            </div>
-            <ProfileAccountHub view="pets" />
           </section>
         ) : null}
 

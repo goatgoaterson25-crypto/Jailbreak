@@ -87,22 +87,20 @@ export function Feed() {
   const index = found >= 0 ? found : 0;
   const [profile, setProfile] = useState(false);
   const [creatorRoomId, setCreatorRoomId] = useState<string | null>(null);
+  const [profileDestination, setProfileDestination] = useState<"home" | "profile" | "follower" | "microducks">("profile");
   const [ui, setUi] = useState(true);
   const [glitchId, setGlitchId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
-  const [muted, setMuted] = useState(() => {
-    try {
-      return window.localStorage.getItem("jailbreak-feed-muted-v1") !== "false";
-    } catch {
-      return true;
-    }
-  });
+  const muted = false;
   const [hearts, setHearts] = useState<HeartBit[]>([]);
   const [money, setMoney] = useState<MoneyBit[]>([]);
 
   const clip = visible[index];
   const followed = clip ? follows.includes(clip.creatorId) : false;
   const displayName = clip ? clip.creatorName : name;
+  const nameStyle = clip?.nameStyle ?? null;
+  const nameDrop = clip?.nameDrop ?? null;
+  const nameFont = nameStyle === "graffiti" ? "Arial Black, Impact, sans-serif" : nameStyle === "hailey-serif" ? "Georgia, 'Times New Roman', serif" : nameStyle === "bubble" ? "'Arial Rounded MT Bold', Arial, sans-serif" : nameStyle === "marker" ? "'Comic Sans MS', cursive" : undefined;
 
   const stageRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -712,31 +710,7 @@ export function Feed() {
               💖 <b key={clip.creatorHearts ?? 0} className="bump">{fmt(clip.creatorHearts ?? 0)}</b>
             </span>
           </div>
-        <button
-          type="button"
-          className="pill sound-toggle"
-          data-chrome-hit
-          aria-label={muted ? "Turn sound on" : "Mute video"}
-          aria-pressed={!muted}
-          onClick={() => {
-            const nextMuted = !muted;
-            setMuted(nextMuted);
-            try {
-              window.localStorage.setItem("jailbreak-feed-muted-v1", String(nextMuted));
-            } catch {
-                // Storage may be unavailable; keep the in-memory mute state.
-              }
-            const video = vidRef.current;
-            if (video) {
-              video.muted = nextMuted;
-              if (!nextMuted) {
-                void video.play().catch((error) => console.warn("Jailbreak video playback failed", error));
-              }
-            }
-          }}
-        >
-          {muted ? "SOUND OFF" : "SOUND ON"}
-        </button>
+        
         </div>
 
         <div className="rail" aria-hidden>
@@ -748,8 +722,8 @@ export function Feed() {
         </div>
 
         <div className="caption">
-          <h2>{displayName || "anya"}</h2>
-          <p>{isQueen ? `queen of ${clip.channel.toLowerCase()} • online now` : `dancing in ${clip.channel}`}</p>
+          <h2 style={{ fontFamily: nameFont, fontStyle: nameStyle === "hailey-serif" ? "italic" : undefined, transform: nameStyle === "graffiti" ? "rotate(-3deg)" : undefined, textShadow: "0 0 18px rgba(255,61,90,.85), 2px 2px 0 #000" }}>{displayName || "Jailbreak creator"}</h2>
+          <p>{nameDrop || (isQueen ? `queen of ${clip.channel.toLowerCase()} • online now` : `dancing in ${clip.channel}`)}</p>
         </div>
         <div className="watermark">JAILBREAK • shameless fun</div>
         <div className="orb-dock">
@@ -762,7 +736,7 @@ export function Feed() {
             avatarUrl={clip.avatarUrl ?? null}
             displayName={displayName}
             onPress={() => {
-              if (clip.creatorId === accountId || clip.creatorId === meId) setProfile(true);
+              if (clip.creatorId === accountId || clip.creatorId === meId) { setProfileDestination("profile"); setProfile(true); }
               else setCreatorRoomId(clip.creatorId);
             }}
           />
@@ -872,15 +846,12 @@ export function Feed() {
             setCreatorRoomId(null);
             armFade();
           }}
-          onOpenOwnProfile={() => {
-            setCreatorRoomId(null);
-            setProfile(true);
-          }}
+          onOpenOwnProfile={() => { setCreatorRoomId(null); setProfileDestination("profile"); setProfile(true); }}
+          onOpenDestination={(destination) => { setCreatorRoomId(null); setProfileDestination(destination); setProfile(true); }}
         />
       ) : null}
 
-      <ProfileSheet
-        open={profile}
+      <ProfileSheet key={profileDestination} initialDestination={profileDestination} open={profile}
         clips={archive}
         onClose={() => {
           setProfile(false);

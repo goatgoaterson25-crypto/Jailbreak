@@ -8,6 +8,9 @@ export type ClipMeta = {
   id: string;
   creatorId: string;
   creatorName: string;
+  nameDrop?: string | null;
+  nameStyle?: string | null;
+  nameEffect?: string | null;
   channel: string;
   createdAt: number;
   expiresAt: number;

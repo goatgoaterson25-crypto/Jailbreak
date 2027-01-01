@@ -560,6 +560,7 @@ export function CreatorProfileRoom({
   onClose,
   onJump,
   onOpenOwnProfile,
+  onOpenDestination,
 }: {
   creatorId: string;
   initialProfile?: CreatorPreview | null;
@@ -568,6 +569,7 @@ export function CreatorProfileRoom({
   onClose: () => void;
   onJump?: (id: string) => void;
   onOpenOwnProfile?: () => void;
+  onOpenDestination?: (destination: Destination) => void;
 }) {
   const clips = useJail((s) => s.clips);
   const urls = useJail((s) => s.urls);
@@ -803,10 +805,10 @@ export function CreatorProfileRoom({
 
       <nav style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 2, display: "flex", justifyContent: "space-around", alignItems: "center", padding: "10px 8px 14px", background: "rgba(0,0,0,.94)", borderTop: "1px solid rgba(255,255,255,.14)" }}>
         <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800 }}>⌂<br />Home</button>
-        <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800 }}>◎<br />Discover</button>
-        <button type="button" onClick={() => useJail.getState().setMode("upload")} style={{ width: 58, height: 42, border: "none", borderRadius: 14, background: `linear-gradient(90deg, ${auraColor}, #ff3d5a)`, color: "#fff", fontSize: 30, fontWeight: 900 }}>+</button>
-        <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800 }}>▶<br />Feed</button>
-        <button type="button" onClick={() => (onOpenOwnProfile ? onOpenOwnProfile() : onClose())} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800 }}>●<br />Me</button>
+        <button type="button" onClick={() => (onOpenOwnProfile ? onOpenOwnProfile() : onClose())} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800, fontSize: 12 }}>●<br />Me</button>
+        <button type="button" onClick={() => (onOpenDestination ? onOpenDestination("follower") : onClose())} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800, fontSize: 12 }}>♛<br />Follower Zone</button>
+        <button type="button" onClick={() => (onOpenDestination ? onOpenDestination("microducks") : onClose())} style={{ background: "none", border: "none", color: "#fff", fontWeight: 800, fontSize: 12 }}>🦆<br />Microducks</button>
+        
       </nav>
     </section>
   );
@@ -873,7 +875,7 @@ type ArchiveTab = "posted" | "liked";
 
 const DESTINATIONS: { id: Destination; label: string; icon: string }[] = [
   { id: "home", label: "HOME", icon: "⌂" },
-  { id: "profile", label: "PROFILE", icon: "◉" },
+  { id: "profile", label: "ME", icon: "●" },
   { id: "follower", label: "FOLLOWER ZONE", icon: "♛" },
   { id: "microducks", label: "MICRODUCKS", icon: "🦆" },
 ];
@@ -884,12 +886,14 @@ export function ProfileSheet({
   onClose,
   onAdd,
   onJump,
+  initialDestination,
 }: {
   open: boolean;
   clips: ClipMeta[];
   onClose: () => void;
   onAdd: () => void;
   onJump: (id: string) => void;
+  initialDestination?: Destination;
 }) {
   const { user, isPending } = useCurrentUserState();
   const ownClips = user ? clips.filter((clip) => clip.creatorId === user.id) : [];
@@ -906,7 +910,7 @@ export function ProfileSheet({
   const urls = useJail((s) => s.urls);
   const pushToast = useJail((s) => s.pushToast);
 
-  const [destination, setDestination] = useState<Destination>("home");
+  const [destination, setDestination] = useState<Destination>(initialDestination ?? "profile");
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [archiveTab, setArchiveTab] = useState<ArchiveTab>("posted");
   const [likedIds, setLikedIds] = useState<string[]>([]);

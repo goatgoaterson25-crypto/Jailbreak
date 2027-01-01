@@ -23,9 +23,13 @@ export const Route = createFileRoute("/api/clips")({
               jailbreak_clips.id AS id,
               jailbreak_clips.creator_id AS "creatorId",
               COALESCE(
-                '@' || NULLIF(user_profiles.handle, ''),
-                jailbreak_clips.creator_name
+                NULLIF(user_profiles.display_name, ''),
+                NULLIF(jailbreak_clips.creator_name, ''),
+                'Jailbreak creator'
               ) AS "creatorName",
+              user_profiles.name_drop AS "nameDrop",
+              user_profiles.name_style AS "nameStyle",
+              user_profiles.name_effect AS "nameEffect",
               jailbreak_clips.channel AS channel,
               jailbreak_clips.created_at AS "createdAt",
               jailbreak_clips.expires_at AS "expiresAt",
